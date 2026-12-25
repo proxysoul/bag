@@ -1,11 +1,12 @@
-import { Command as CommandPrimitive } from 'cmdk'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { Check } from 'lucide-react'
-import { useState } from 'react'
-import { Command, CommandEmpty, CommandItem, CommandList } from '@/components/ui/command'
+import { type KeyboardEvent, useRef, useState } from 'react'
+import { Input } from '@/components/ui/input'
 import countries from '@/data/countries.json'
 import { plain } from '@/data/search'
 import { useSalaries } from '@/data/store'
 import { type Currency, KRONA } from '@/data/types'
+import { cn } from '@/lib/utils'
 import type { Language } from '@/strings'
 import { useText } from '@/strings/language'
 
@@ -28,6 +29,7 @@ const entries = [...Map.groupBy(Object.entries(countries), ([, code]) => code)].
 }))
 
 const NONE = 9
+const ROW = 36
 
 function fitOf({ key, names, places }: (typeof entries)[number], query: string) {
   if (key.startsWith(query)) return 0
@@ -38,9 +40,12 @@ function fitOf({ key, names, places }: (typeof entries)[number], query: string) 
 }
 
 export default function CurrencyList({ onPick }: { onPick: (code: Currency) => void }) {
+  'use no memo'
   const text = useText()
   const { catalog, currency, home } = useSalaries()
   const [typed, setTyped] = useState('')
+  const [marked, setMarked] = useState(0)
+  const box = useRef<HTMLDivElement>(null)
   const query = plain(typed)
   const common = [...new Set([KRONA, 'EUR', 'USD', home])]
   const placeOf = (code: Currency) => (query || !common.includes(code) ? common.length : common.indexOf(code))
@@ -48,26 +53,69 @@ export default function CurrencyList({ onPick }: { onPick: (code: Currency) => v
     .map((entry) => ({ code: entry.code, name: nameOf(text.code, entry.code), fit: fitOf(entry, query) }))
     .filter(({ code, fit }) => fit < NONE && code in catalog.rates)
     .sort((a, b) => a.fit - b.fit || placeOf(a.code) - placeOf(b.code) || a.name.localeCompare(b.name, text.code))
+  const virtual = useVirtualizer({
+    count: found.length,
+    getScrollElement: () => box.current,
+    estimateSize: () => ROW,
+    getItemKey: (place) => found[place].code,
+    overscan: 4,
+  })
+
+  const mark = (place: number) => {
+    const next = Math.max(0, Math.min(found.length - 1, place))
+    setMarked(next)
+    virtual.scrollToIndex(next)
+  }
+
+  const press = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'ArrowDown') mark(marked + 1)
+    else if (event.key === 'ArrowUp') mark(marked - 1)
+    else if (event.key === 'Enter' && found[marked]) onPick(found[marked].code)
+    else return
+    event.preventDefault()
+  }
 
   return (
-    <Command shouldFilter={false}>
-      <CommandPrimitive.Input
+    <div className="flex h-full flex-col">
+      <Input
         autoFocus
+        autoComplete="off"
+        spellCheck={false}
+        aria-label={text.searchCurrency}
         value={typed}
-        onValueChange={setTyped}
         placeholder={text.searchCurrency}
-        className="h-10 w-full shrink-0 border-b bg-transparent px-2 text-base outline-none placeholder:text-muted-foreground md:text-sm"
+        onKeyDown={press}
+        onChange={(event) => {
+          setTyped(event.target.value)
+          setMarked(0)
+          box.current?.scrollTo({ top: 0 })
+        }}
+        className="h-10 shrink-0 rounded-none border-0 border-b bg-transparent px-2 text-base shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent"
       />
-      <CommandList className="max-h-none flex-1 pt-1">
-        <CommandEmpty className="px-2 py-1.5 text-left text-sm text-muted-foreground">{text.nothing}</CommandEmpty>
-        {found.map(({ code, name }) => (
-          <CommandItem key={code} value={code} onSelect={() => onPick(code)} className="min-h-9">
-            <span className="truncate">{name}</span>
-            {code === currency && <Check />}
-            <span className="ml-auto text-muted-foreground">{code}</span>
-          </CommandItem>
-        ))}
-      </CommandList>
-    </Command>
+      <div ref={box} className="mt-1 min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+        <ul className="relative" style={{ height: virtual.getTotalSize() }}>
+          {virtual.getVirtualItems().map(({ key, index, start }) => {
+            const { code, name } = found[index]
+            return (
+              <li key={key} className="absolute inset-x-0 top-0" style={{ height: ROW, transform: `translateY(${start}px)` }}>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onPointerMove={() => setMarked(index)}
+                  onClick={() => onPick(code)}
+                  className={cn('flex size-full items-center gap-2 rounded-sm px-2 text-left text-sm', index === marked && 'bg-accent')}
+                >
+                  <span className="truncate">{name}</span>
+                  {code === currency && <Check className="size-4 shrink-0 text-muted-foreground" />}
+                  <span className="ml-auto text-muted-foreground">{code}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        {!found.length && <p className="px-2 py-1.5 text-sm text-muted-foreground">{text.nothing}</p>}
+      </div>
+    </div>
   )
 }
