@@ -61,7 +61,7 @@ export const EMPLOYER_SIZES = ["1-9", "10-49", "50-249", "250-999", "1000+"] as 
 export const AGE_RANGES = ["15-19", "20-24", "25-29", "30-34", "35-39", "40-44", "45-49", "50-54", "55-59", "60+"] as const
 export const GENDERS = ["man", "woman", "nonbinary"] as const
 export const EMPLOYMENT_FORMS = ["permanent", "probation", "fixed_term", "hourly", "consultant", "self_employed", "internship", "summer"] as const
-export const VARIABLE_PAY_KINDS = ["bonus", "commission", "overtime", "unsocial_hours", "on_call", "shift", "equity", "allowance", "profit_share"] as const
+export const VARIABLE_PAY_KINDS = ["bonus", "commission", "overtime", "unsocial_hours", "on_call", "shift", "equity", "allowance", "profit_share", "tips"] as const
 export const BENEFITS = ["wellness", "company_car", "occupational_pension", "extra_pension", "health_insurance", "extra_vacation", "reduced_hours", "parental_pay", "lunch", "phone", "shares", "home_internet", "bike", "travel"] as const
 export const CHANGES = ["start", "annual_raise", "promotion", "new_job", "renegotiation", "other"] as const
 
@@ -87,6 +87,7 @@ export const historySchema = z.object({
 export const salarySchema = z.object({
   id: z.string(),
   source: z.enum(SOURCES),
+  community: z.string().regex(/^[a-z0-9_]+$/).nullable().default(null),
   posted_month: month,
   ...money,
   monthly_sek: whole.nullable().default(null),
@@ -124,6 +125,7 @@ export const salarySchema = z.object({
 export const submissionSchema = salarySchema.omit({
   id: true,
   source: true,
+  community: true,
   posted_month: true,
   monthly_sek: true,
   job_key: true,
@@ -132,6 +134,22 @@ export const submissionSchema = salarySchema.omit({
   unsure_fields: true,
 })
 
+export const officialPaySchema = z.object({
+  job_key: salarySchema.shape.job_key,
+  job_title: salarySchema.shape.job_title,
+  field: salarySchema.shape.field,
+  ssyk: z.string().regex(/^\d{4}$/),
+  year: z.number().int().min(2000).max(2100),
+  monthly_sek: whole,
+  p10_sek: whole.nullable().default(null),
+  lower_sek: whole.nullable().default(null),
+  upper_sek: whole.nullable().default(null),
+  p90_sek: whole.nullable().default(null),
+  source_name: z.string(),
+  source_url: z.url(),
+})
+
+export type OfficialPay = z.infer<typeof officialPaySchema>
 export type SalaryHistory = z.infer<typeof historySchema>
 export type Salary = z.infer<typeof salarySchema>
 export type SalarySubmission = z.infer<typeof submissionSchema>

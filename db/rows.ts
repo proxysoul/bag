@@ -1,4 +1,4 @@
-import { AGE_RANGES, historySchema, salarySchema, submissionSchema, type Salary } from "./schema.ts"
+import { AGE_RANGES, historySchema, officialPaySchema, salarySchema, submissionSchema, type Salary } from "./schema.ts"
 
 export type SqlValue = string | number | null
 export type SqlRow = Record<string, SqlValue>
@@ -9,6 +9,7 @@ const HOURS_PER_MONTH = 165
 const DAYS_PER_MONTH = 21
 
 export const SALARY_COLUMNS = Object.keys(salarySchema.shape).filter((column) => column !== "history")
+export const OFFICIAL_PAY_COLUMNS = Object.keys(officialPaySchema.shape)
 export const HISTORY_COLUMNS = ["salary_id", "step", ...Object.keys(historySchema.shape)]
 
 const encode = (value: unknown): SqlValue => {
