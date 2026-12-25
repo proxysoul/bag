@@ -26,7 +26,7 @@ const DARK = '#1f4fa3'
 const SOFT = '#b4caef'
 const GREY = '#a9b0b8'
 
-const GAP = 72
+const GAPS = { tall: 72, wide: 32 }
 const ROOMY = 6
 
 const widthOf = (character: string) => (/[A-Z]/.test(character) ? 0.8 : /[\s.,]/.test(character) ? 0.28 : 0.56)
@@ -67,12 +67,14 @@ export async function card(request: Request, env: Env, context: ExecutionContext
   const { shape, address } = readCard(url)
   const text = strings[splitPath(address.split('?')[0]).language ?? 'sv']
   const base = catalogOf(await salaries.read(env.DB), text)
-  const { filters, period, tax, currency, added: showAdded, pay: mine } = readAddress(address, base, KRONA)
+  const { filters, period, tax, currency, also, added: showAdded, pay: mine } = readAddress(address, base, KRONA)
   const catalog = showAdded ? withAdded(base, await added.read(env.DB)) : base
   const answer = answerOf(catalog, filters, text)
   const rate = rateOf(catalog.rates, currency)
   const { convert } = converter(period, tax, rate)
-  const money = moneyIn(text.code, currency, rate, period, drawnSign(signOf(text.code, currency), currency))
+  const moneyOf = (code: Currency) => moneyIn(text.code, code, rateOf(catalog.rates, code), period, drawnSign(signOf(text.code, code), code))
+  const money = moneyOf(currency)
+  const alsoIn = (krona: number) => also.map((code) => moneyOf(code).full(converter(period, tax, rateOf(catalog.rates, code)).convert(krona)))
   const { written, pay, lower, upper, line, searched, label, place, officialNow, crowd } = answer
   const spots = spotsOf(line, mine)
   const most = Math.max(1, ...spots.map((spot) => spot.pay))
@@ -80,7 +82,11 @@ export async function card(request: Request, env: Env, context: ExecutionContext
   const tall = shape === 'tall'
   const normalPay = money.full(convert(pay))
   const minePay = mine ? money.full(convert(mine)) : ''
-  const both = tall ? fit(normalPay + minePay, 84, column - GAP) : Math.min(fit(normalPay, 62, column), fit(minePay, 62, column))
+  const gap = GAPS[shape]
+  const isBeside = tall || also.length > 0
+  const both = isBeside ? fit(normalPay + minePay, tall ? 84 : 62, column - gap) : Math.min(fit(normalPay, 62, column), fit(minePay, 62, column))
+  const roomEach = mine ? (column - gap) / 2 : column
+  const alsoSize = ALSO[shape]
   const room = bars.text * (HEAD * 2 + 1.1)
   const each = (bars.width - bars.gap * (spots.length - 1)) / Math.max(spots.length, 1)
   const fillOf = (spot: Spot) => (spot.mine ? MARK : !written ? GREY : spot.middle ? DARK : SOFT)
@@ -123,14 +129,17 @@ export async function card(request: Request, env: Env, context: ExecutionContext
       >
         <div style={{ display: 'flex', flexDirection: 'column', width: column }}>
           <span style={{ fontSize: tall ? 64 : 46, fontWeight: 600, letterSpacing: -1.5, lineHeight: 1.1 }}>{heading}</span>
-          <div style={{ display: 'flex', flexDirection: mine && !tall ? 'column' : 'row', gap: tall ? GAP : 14, marginTop: tall ? 44 : 26 }}>
+          <div style={{ display: 'flex', flexDirection: isBeside ? 'row' : 'column', gap: isBeside ? gap : 14, marginTop: tall ? 44 : 26 }}>
             <Figure
               label={written || !officialNow ? text.normal : `${text.officialPay}, ${text.scb} ${officialNow.year}`}
               value={normalPay}
               size={mine ? both : fit(normalPay, tall ? 116 : 92, column)}
+              also={alsoIn(pay)}
+              alsoSize={alsoSize}
+              room={roomEach}
               colour={INK}
             />
-            {mine && <Figure label={text.cardMine} value={minePay} size={both} colour={MARK} />}
+            {mine && <Figure label={text.cardMine} value={minePay} size={both} also={alsoIn(mine)} alsoSize={alsoSize} room={roomEach} colour={MARK} />}
           </div>
           <span style={{ marginTop: tall ? 26 : 14, fontSize: tall ? 32 : 25, color: mine ? MARK : INK }}>
             {mine ? text.cardBelow(shareBelow(crowd.salaries, mine)) : lower && upper ? text.half(money.first(convert(lower)), money.full(convert(upper))) : ''}
@@ -166,9 +175,21 @@ export async function card(request: Request, env: Env, context: ExecutionContext
   )
 }
 
-const Figure = ({ label, value, size, colour }: { label: string; value: string; size: number; colour: string }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', color: colour }}>
-    <span style={{ fontSize: 26, color: colour === INK ? QUIET : colour }}>{label}</span>
-    <span style={{ fontSize: size, fontWeight: 600, letterSpacing: size * -0.03, lineHeight: 1.1 }}>{value}</span>
-  </div>
-)
+type FigureProps = { label: string; value: string; size: number; colour: string; also: string[]; alsoSize: number; room: number }
+
+const ALSO = { tall: 38, wide: 27 }
+
+function Figure({ label, value, size, colour, also, alsoSize, room }: FigureProps) {
+  const fontSize = Math.min(...also.map((line) => fit(line, alsoSize, room)))
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', color: colour }}>
+      <span style={{ fontSize: 26, color: colour === INK ? QUIET : colour }}>{label}</span>
+      <span style={{ fontSize: size, fontWeight: 600, letterSpacing: size * -0.03, lineHeight: 1.1 }}>{value}</span>
+      {also.map((line) => (
+        <span key={line} style={{ marginTop: 4, fontSize, lineHeight: 1.2 }}>
+          {line}
+        </span>
+      ))}
+    </div>
+  )
+}

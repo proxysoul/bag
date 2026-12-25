@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AlsoCurrencies } from '@/components/also-currencies'
 import { IconButton } from '@/components/lively'
 import type { DialogProps } from '@/components/opener'
 import { CheckIcon } from '@/components/ui/check'
@@ -10,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { cardOf } from '@/data/card-address'
 import { useSalaries } from '@/data/store'
+import type { Currency } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { useText } from '@/strings/language'
 
@@ -17,11 +19,13 @@ const COPIED = 1_800
 
 export default function ShareDialog({ open, onOpenChange }: DialogProps) {
   const text = useText()
-  const { yours, shareAddress, title } = useSalaries()
+  const { yours, shareAddress, title, currency } = useSalaries()
   const [withPay, setWithPay] = useState(true)
+  const [picked, setPicked] = useState<Currency[]>([])
   const [ready, setReady] = useState('')
   const [copied, setCopied] = useState(false)
-  const address = shareAddress(withPay)
+  const also = picked.filter((code) => code !== currency)
+  const address = shareAddress(withPay, also)
   const picture = cardOf(address, 'tall')
   const link = location.origin + address
   const canShare = 'share' in navigator
@@ -57,6 +61,7 @@ export default function ShareDialog({ open, onOpenChange }: DialogProps) {
             <Switch checked={withPay} onCheckedChange={setWithPay} />
           </label>
         )}
+        <AlsoCurrencies value={also} onChange={setPicked} />
         <div className="grid grid-cols-2 gap-2">
           {canShare && (
             <IconButton icon={SendIcon} className="col-span-2 h-11" onClick={share}>

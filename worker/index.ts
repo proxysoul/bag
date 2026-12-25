@@ -1,5 +1,4 @@
 import { addedRows } from './added'
-import { card } from './card'
 import { refreshStars } from './github'
 import { isTooMany } from './limit'
 import { llms } from './llms'
@@ -34,7 +33,10 @@ export default {
     if (route === 'GET /api/live' && request.headers.get('upgrade') === 'websocket') return env.ROOM.getByName('everyone').fetch(request)
     if (pathname.startsWith('/api/')) return new Response(null, { status: 404 })
     if (pathname === '/llms.txt') return llms(origin)
-    if (pathname.startsWith('/og/')) return card(request, env, context)
+    if (pathname.startsWith('/og/')) {
+      const { card } = await import('./card')
+      return card(request, env, context)
+    }
     if (/^(\/(sv|en))?(\/|\/(job|work)\/[^/]+)?$/.test(pathname)) return page(request, env)
     return new Response(null, { status: 404 })
   },

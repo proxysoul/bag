@@ -40,7 +40,7 @@ function useStore(wire: Wire, href: string) {
   const yours = typedPay && typedPay.amount / rateOf(catalog.rates, typedPay.currency)
   const marked = yours ?? friend
   const isFriend = yours === null && friend !== null
-  const view = { filters, period, tax, added: showAdded }
+  const view = { filters, period, tax, also: [], added: showAdded }
   const isPlain = currency === KRONA && wire.home === KRONA
   const address = writeAddress({ ...view, currency: isPlain ? null : currency, pay: isFriend ? friend : null }, only, prefix)
   const title = answer.searched && pay ? text.pageTitle(label, moneyIn(text.code, currency, rate, 'month').full(pay * rate)) : text.title
@@ -102,7 +102,7 @@ function useStore(wire: Wire, href: string) {
     marked,
     isFriend,
     share: marked === null ? null : shareBelow(crowd.salaries, marked),
-    shareAddress: (withPay: boolean) => writeAddress({ ...view, currency, pay: withPay ? yours : null }, only, text.code),
+    shareAddress: (withPay: boolean, also: Currency[]) => writeAddress({ ...view, currency, also, pay: withPay ? yours : null }, only, text.code),
     title,
     add,
     showAdded,

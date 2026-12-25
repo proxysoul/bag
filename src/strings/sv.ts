@@ -46,6 +46,7 @@ export const sv: Strings = {
   friend: 'Din vän',
   belowFriend: (share, group) => `${share} av 100 tjänar mindre än din vän (${group}).`,
   share: 'Dela',
+  also: 'Visa också',
   showPay: 'Visa min lön',
   copyLink: 'Kopiera länk',
   copied: 'Kopierad',

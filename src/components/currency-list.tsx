@@ -39,10 +39,12 @@ function fitOf({ key, names, places }: (typeof entries)[number], query: string) 
   return query.split(' ').every((word) => known.includes(word)) ? 3 : NONE
 }
 
-export default function CurrencyList({ onPick }: { onPick: (code: Currency) => void }) {
+type Props = { picked: Currency[]; without?: Currency; onPick: (code: Currency) => void }
+
+export default function CurrencyList({ picked, without, onPick }: Props) {
   'use no memo'
   const text = useText()
-  const { catalog, currency, home } = useSalaries()
+  const { catalog, home } = useSalaries()
   const [typed, setTyped] = useState('')
   const [marked, setMarked] = useState(0)
   const box = useRef<HTMLDivElement>(null)
@@ -51,7 +53,7 @@ export default function CurrencyList({ onPick }: { onPick: (code: Currency) => v
   const placeOf = (code: Currency) => (query || !common.includes(code) ? common.length : common.indexOf(code))
   const found = entries
     .map((entry) => ({ code: entry.code, name: nameOf(text.code, entry.code), fit: fitOf(entry, query) }))
-    .filter(({ code, fit }) => fit < NONE && code in catalog.rates)
+    .filter(({ code, fit }) => fit < NONE && code in catalog.rates && code !== without)
     .sort((a, b) => a.fit - b.fit || placeOf(a.code) - placeOf(b.code) || a.name.localeCompare(b.name, text.code))
   const virtual = useVirtualizer({
     count: found.length,
@@ -107,7 +109,7 @@ export default function CurrencyList({ onPick }: { onPick: (code: Currency) => v
                   className={cn('flex size-full items-center gap-2 rounded-sm px-2 text-left text-sm', index === marked && 'bg-accent')}
                 >
                   <span className="truncate">{name}</span>
-                  {code === currency && <Check className="size-4 shrink-0 text-muted-foreground" />}
+                  {picked.includes(code) && <Check className="size-4 shrink-0 text-muted-foreground" />}
                   <span className="ml-auto text-muted-foreground">{code}</span>
                 </button>
               </li>

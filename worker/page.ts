@@ -9,6 +9,7 @@ import { type Language, splitPath, strings } from '@/strings'
 import { added } from './added'
 import { homeCurrency } from './home'
 import { salaries } from './salaries'
+import { squeeze } from './squeeze'
 
 export async function page(request: Request, env: Env) {
   const { origin, pathname, search } = new URL(request.url)
@@ -39,11 +40,17 @@ export async function page(request: Request, env: Env) {
 
   const headers = new Headers(shell.headers)
   headers.set('vary', 'accept-language')
-  headers.set('cache-control', 'private, no-cache')
+  headers.set('cache-control', 'private, no-cache, no-transform')
   headers.delete('etag')
   const found = topic !== null || path === '/'
 
-  return new HTMLRewriter()
+  const page = new HTMLRewriter()
+    .on('link[rel="stylesheet"][href^="/assets/"]', {
+      element: async (element) => {
+        const style = await env.ASSETS.fetch(new URL(element.getAttribute('href') ?? '', origin))
+        element.replace(`<style>${await style.text()}</style>`, { html: true })
+      },
+    })
     .on('html', {
       element: (element) => {
         element.setAttribute('lang', language)
@@ -71,6 +78,8 @@ export async function page(request: Request, env: Env) {
       },
     })
     .transform(new Response(shell.body, { status: found ? 200 : 404, headers }))
+
+  return squeeze(request, page)
 }
 
 const preferred = (request: Request): Language => {

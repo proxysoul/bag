@@ -46,6 +46,7 @@ export const en = {
   friend: 'Friend',
   belowFriend: (share: number, group: string) => `${share} of 100 earn less than your friend (${group}).`,
   share: 'Share',
+  also: 'Also show',
   showPay: 'Show my pay',
   copyLink: 'Copy link',
   copied: 'Copied',
