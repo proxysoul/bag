@@ -70,3 +70,5 @@ The site is built around Sweden today. Open an issue before you start, so we can
 ## Your own copy
 
 Copy `site.example.json` to `site.json`, fill in your Cloudflare account, database and address, then run `bun run migrate --remote` and `bun run deploy`.
+
+License: [MIT](LICENSE)
