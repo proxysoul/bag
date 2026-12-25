@@ -6,6 +6,7 @@ import { Segmented } from '@/components/segmented'
 import { YourSalary } from '@/components/your-salary'
 import type { Period, Tax } from '@/data/address'
 import { useSalaries } from '@/data/store'
+import { ALL_JOBS } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { useText } from '@/strings/language'
 
@@ -13,8 +14,8 @@ const LONG = 10
 
 export function Answer() {
   const text = useText()
-  const { answer, share, isFriend, convert, period, setPeriod, tax, setTax, money } = useSalaries()
-  const { summary, crowd, officialNow, written, pay, lower, upper } = answer
+  const { answer, rank, isFriend, convert, period, setPeriod, tax, setTax, money } = useSalaries()
+  const { summary, crowd, official, area, group, pay, lower, upper } = answer
   const periods: { key: Period; label: string }[] = [
     { key: 'month', label: text.month },
     { key: 'year', label: text.year },
@@ -30,15 +31,13 @@ export function Answer() {
         <p className="flex h-6 items-center gap-2 text-sm">
           <span className="truncate font-medium">{answer.label}</span>
           {answer.other && <span className="truncate text-muted-foreground">{answer.other}</span>}
-          <span className="whitespace-nowrap text-muted-foreground">{text.peopleCount(summary.count)}</span>
+          {!official && <span className="whitespace-nowrap text-muted-foreground">{text.peopleCount(summary.count)}</span>}
         </p>
-        <p className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
-          {written || !officialNow ? (
-            text.normal
-          ) : (
+        <p className="mt-5 text-sm text-muted-foreground">
+          {area ? text.averageIn(text.areas[area]) : text.normal}
+          {official && (
             <>
-              <span className="official size-3 rounded-[3px]" />
-              {text.officialPay}, <OfficialSource name={text.scb} /> {officialNow.year}
+              , <OfficialSource name={text.scb} /> {official.year}
             </>
           )}
         </p>
@@ -51,13 +50,12 @@ export function Answer() {
           )}
         />
         <p className="mt-2 min-h-5 text-sm">{lower && upper ? text.half(money.first(convert(lower)), money.full(convert(upper))) : ''}</p>
-        {written && officialNow && (
+        {official && group && <p className="mt-1 text-sm text-muted-foreground">{text.covers(group.employees, group.code === ALL_JOBS ? null : group.name)}</p>}
+        {official && summary.count > 0 && (
           <p className="mt-3 flex items-center gap-2 text-sm whitespace-nowrap">
-            <span className="official size-3 rounded-[3px]" />
-            <Rolling value={convert(officialNow.middle)} format={money.full} className="font-medium" />
-            <span className="text-muted-foreground">
-              {text.officialPay}, <OfficialSource name={text.scb} /> {officialNow.year}
-            </span>
+            <span className="written size-3 rounded-[3px]" />
+            <Rolling value={convert(summary.middle)} format={money.full} className="font-medium" />
+            <span className="text-muted-foreground">{text.wrote(summary.count)}</span>
           </p>
         )}
         <div className="mt-5 grid grid-cols-[5fr_6fr] gap-2 max-[350px]:grid-cols-1">
@@ -68,7 +66,7 @@ export function Answer() {
           <Keep pay={pay} />
         </div>
         <YourSalary className="mt-7" />
-        <p className="mt-2 min-h-5 text-sm text-mark">{share !== null && (isFriend ? text.belowFriend : text.below)(share, crowd.label)}</p>
+        <p className="mt-2 min-h-5 text-sm text-mark">{rank && (isFriend ? text.belowFriend : text.below)(text.rank(rank), crowd)}</p>
       </div>
       <LineUp />
     </section>

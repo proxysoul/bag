@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import type { JobRow } from '@/data/answer'
 import { useSalaries } from '@/data/store'
 import type { Job, Salary } from '@/data/types'
-import { day } from '@/lib/format'
+import { day, grouped } from '@/lib/format'
 import { settle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { useText } from '@/strings/language'
@@ -119,6 +119,7 @@ const Name = ({ job, below }: { job: Job; below: string }) => (
   </>
 )
 
+const payOf = ({ official, summary }: JobRow) => official?.middle ?? summary.middle
 const quiet = 'block truncate text-muted-foreground'
 const names = (a: string, b: string) => a.localeCompare(b, 'sv')
 
@@ -133,7 +134,7 @@ export function Tables() {
   const regionOf = (salary: Salary) => catalog.regions[salary.region]?.label ?? '–'
   const yearsOf = (salary: Salary) => (salary.years === null ? '–' : `${Math.round(salary.years)} ${text.yearsShort}`)
 
-  const most = Math.max(1, ...index.map(({ summary }) => summary.middle))
+  const most = Math.max(1, ...index.map(payOf))
 
   const openJob = ({ job }: JobRow) => {
     change({ job: job.key, query: job.label })
@@ -142,7 +143,7 @@ export function Tables() {
 
   const views: { key: View; label: string; count: number }[] = [
     { key: 'jobs', label: text.jobs, count: index.length },
-    { key: 'salaries', label: text.people, count: salaries.length },
+    { key: 'salaries', label: text.written, count: salaries.length },
   ]
 
   return (
@@ -172,15 +173,13 @@ export function Tables() {
           idOf={({ job }) => job.key}
           first={null}
           onOpen={openJob}
-          grid="grid grid-cols-[minmax(0,1fr)_7rem] gap-x-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_4rem_minmax(0,1.3fr)_6rem]"
+          grid="grid grid-cols-[minmax(0,1fr)_7rem] gap-x-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_5rem_minmax(0,1.1fr)_7.5rem]"
           columns={[
             {
               key: 'job',
               label: text.job,
               sort: (a, b) => names(a.job.label, b.job.label),
-              cell: ({ job, summary }) => (
-                <Name job={job} below={[job.other, summary.count > 0 && text.peopleCount(summary.count)].filter(Boolean).join(' · ')} />
-              ),
+              cell: ({ job, summary }) => <Name job={job} below={[job.other, summary.count > 0 && text.wrote(summary.count)].filter(Boolean).join(' · ')} />,
             },
             {
               key: 'field',
@@ -190,44 +189,45 @@ export function Tables() {
               cell: ({ job }) => <span className={quiet}>{fieldOf(job.field)}</span>,
             },
             {
-              key: 'count',
-              label: text.people,
+              key: 'employees',
+              label: text.employees,
               wide: true,
               right: true,
-              sort: (a, b) => a.summary.count - b.summary.count,
-              cell: ({ summary }) => summary.count || '',
+              sort: (a, b) => a.employees - b.employees,
+              cell: ({ employees }) => <span className="text-muted-foreground">{grouped(employees, text.code)}</span>,
             },
             {
-              key: 'middle',
+              key: 'pay',
               label: text.normal,
               right: true,
-              sort: (a, b) => a.summary.middle - b.summary.middle,
-              cell: ({ summary, official }) => (
+              sort: (a, b) => payOf(a) - payOf(b),
+              cell: (row) => (
                 <span className="flex items-center justify-end gap-4">
                   <span className="h-2 flex-1 max-md:hidden">
                     <span
-                      className="block h-full origin-left rounded-full bg-chart-soft transition-transform duration-500 ease-out-strong"
-                      style={{ transform: `scaleX(${summary.middle / most})` }}
+                      className={cn(
+                        'block h-full origin-left rounded-full transition-transform duration-500 ease-out-strong',
+                        row.official ? 'bg-chart-soft' : 'written',
+                      )}
+                      style={{ transform: `scaleX(${payOf(row) / most})` }}
                     />
                   </span>
-                  {summary.count > 0 ? (
-                    <span className="w-16 text-right text-[0.9375rem] font-medium">{money.amount(convert(summary.middle))}</span>
-                  ) : (
-                    <span className="flex items-center gap-2 text-muted-foreground">
-                      <span className="official size-2.5 rounded-[2px] md:hidden" />
-                      <span className="md:hidden">{official && money.amount(convert(official.middle))}</span>
-                    </span>
-                  )}
+                  <span className="w-16 text-right text-[0.9375rem] font-medium">{money.amount(convert(payOf(row)))}</span>
                 </span>
               ),
             },
             {
-              key: 'official',
-              label: text.officialPay,
+              key: 'written',
+              label: text.wroteShort,
               wide: true,
               right: true,
-              sort: (a, b) => (a.official?.middle ?? 0) - (b.official?.middle ?? 0),
-              cell: ({ official }) => official && <span className="text-muted-foreground">{money.amount(convert(official.middle))}</span>,
+              sort: (a, b) => a.summary.count - b.summary.count,
+              cell: ({ summary }) =>
+                summary.count > 0 && (
+                  <span className="text-muted-foreground">
+                    {money.amount(convert(summary.middle))} <span className="text-xs">({summary.count})</span>
+                  </span>
+                ),
             },
           ]}
         />

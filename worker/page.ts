@@ -3,7 +3,7 @@ import { readAddress, writeAddress } from '@/data/address'
 import { answerOf, rateOf } from '@/data/answer'
 import { cardOf } from '@/data/card-address'
 import { catalogOf, topicOf, withAdded } from '@/data/catalog'
-import { KRONA } from '@/data/types'
+import { KRONA, type Wire } from '@/data/types'
 import { moneyIn } from '@/lib/format'
 import { type Language, splitPath, strings } from '@/strings'
 import { added } from './added'
@@ -16,14 +16,15 @@ export async function page(request: Request, env: Env) {
   const { language: asked, path } = splitPath(pathname)
   const language = asked ?? preferred(request)
   const text = strings[language]
-  const [shell, known] = await Promise.all([env.ASSETS.fetch(new URL('/', origin)), salaries.read(env.DB)])
+  const [shell, { wire: known, details }] = await Promise.all([env.ASSETS.fetch(new URL('/', origin)), salaries.read(env.DB)])
   const base = catalogOf(known, text)
   const topic = topicOf(path, base)
   const home = homeCurrency(request, known.rates)
   const view = readAddress(pathname + search, base, home)
-  const wire = { ...known, home, added: view.added ? await added.read(env.DB) : null }
+  const wire = { ...known, home, added: view.added ? await added.read(env.DB) : null, detail: null as Wire['detail'] }
   const catalog = wire.added ? withAdded(base, wire.added) : base
-  const { label, searched, pay, only } = answerOf(catalog, view.filters, text)
+  const { label, searched, pay, only, group } = answerOf(catalog, view.filters, text, (code) => details.get(code) ?? null)
+  wire.detail = (group && details.get(group.code)) ?? null
   const addressIn = (spoken: Language) => writeAddress({ ...view, currency: view.currency === KRONA ? null : view.currency }, only, spoken)
   const rate = rateOf(catalog.rates, view.currency)
   const title = searched && pay ? text.pageTitle(label, moneyIn(language, view.currency, rate, 'month').full(pay * rate)) : text.title

@@ -7,12 +7,11 @@ export function Written() {
     <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
       <li className="flex items-center gap-2">
         <span className="size-3 rounded-[3px] bg-chart" />
-        {text.written}
+        <OfficialSource name={text.scbLong} />
       </li>
       <li className="flex items-center gap-2">
-        <span className="official size-3 rounded-[3px]" />
-        {text.official}
-        <OfficialSource />
+        <span className="written size-3 rounded-[3px]" />
+        {text.written}
       </li>
     </ul>
   )

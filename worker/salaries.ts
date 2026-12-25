@@ -1,6 +1,6 @@
 import { fromSubmission, jobKey, monthlySek, type SqlRow, toSql } from '../db/rows.ts'
-import { FIELDS, type Field, type OfficialPay, REGIONS, type Region, type Salary, submissionSchema } from '../db/schema.ts'
-import { ALL_JOBS, LEAST_PAY, MOST_PAY, MOST_YEARS, type NewSalary, OTHER_JOB, type Wire } from '../src/data/types.ts'
+import { FIELDS, type Field, type OfficialGroup, REGIONS, type Region, type Salary, submissionSchema } from '../db/schema.ts'
+import { LEAST_PAY, MOST_PAY, MOST_YEARS, type NewSalary, OTHER_JOB, type Wire } from '../src/data/types.ts'
 import { strings } from '../src/strings'
 import { added } from './added'
 import { readRates } from './rates'
@@ -14,27 +14,42 @@ type Past = Pick<Salary, 'amount' | 'currency' | 'period'> & {
   job_title: string | null
 }
 
-const ALL = 'all'
-const SAME_METHOD_SINCE = 2023
+const SHOWN_AT_ONCE = 2023
+
+type StoredGroup = Omit<OfficialGroup, 'years' | 'detail'> & { years: string; detail: string }
+type OfficialJob = { job_key: string; job_title: string; job_title_en: string; field: Field; ssyk: string }
 
 const choices = (labels: Record<string, string>) => Object.entries(labels).map(([key, label]) => ({ key, label }))
 
 const FRESH = 60_000
 
-export const salaries = remember(FRESH, async (db): Promise<Omit<Wire, 'added' | 'home'>> => {
-  const [stored, history, scb, exchange, github] = await db.batch([
+export const salaries = remember(FRESH, async (db): Promise<{ wire: Omit<Wire, 'added' | 'home' | 'detail'>; details: Map<string, OfficialGroup> }> => {
+  const [stored, history, scb, titles, exchange, github] = await db.batch([
     db.prepare(
       "SELECT id, posted_month, monthly_sek, job_key, job_title, job_title_en, field, region, years_experience FROM salaries WHERE source = 'reddit' AND monthly_sek IS NOT NULL ORDER BY posted_month, id",
     ),
     db.prepare(
       'SELECT salary_id, year, years_experience, amount, currency, period, job_title FROM salary_history WHERE year IS NOT NULL ORDER BY salary_id, step',
     ),
-    db.prepare('SELECT * FROM official_pay WHERE year >= ? ORDER BY job_title, year').bind(SAME_METHOD_SINCE),
+    db.prepare('SELECT ssyk, name, name_en, employees, years, detail FROM official_groups ORDER BY ssyk'),
+    db.prepare('SELECT job_key, job_title, job_title_en, field, ssyk FROM official_jobs ORDER BY job_title'),
     db.prepare('SELECT rates FROM exchange'),
     db.prepare('SELECT stars FROM github'),
   ])
   const now = stored.results as Now[]
   const past = Map.groupBy(history.results as Past[], (entry) => entry.salary_id)
+
+  const details = new Map(
+    (scb.results as StoredGroup[]).map((row) => [row.ssyk, { ...row, years: JSON.parse(row.years), detail: JSON.parse(row.detail) } as OfficialGroup]),
+  )
+  const codes = [...details.keys()]
+  const known = titles.results as OfficialJob[]
+  const groupOf = new Map(known.map(({ job_key, ssyk }) => [job_key, codes.indexOf(ssyk)]))
+  const groups = [...details.values()].map(({ ssyk, employees, years }): Wire['groups'][number] => [
+    ssyk,
+    employees,
+    years.filter(([year]) => year >= SHOWN_AT_ONCE),
+  ])
 
   const jobs: Wire['jobs'] = []
   const places = new Map<string, number>()
@@ -42,7 +57,7 @@ export const salaries = remember(FRESH, async (db): Promise<Omit<Wire, 'added' |
     const known = places.get(key)
     if (known !== undefined) return known
     places.set(key, jobs.length)
-    return jobs.push({ key, label, english, field }) - 1
+    return jobs.push({ key, label, english, field, group: groupOf.get(key) ?? null }) - 1
   }
   const regions = choices(REGIONS)
   const regionAt = (region: Region | null) => regions.findIndex(({ key }) => key === region)
@@ -65,30 +80,21 @@ export const salaries = remember(FRESH, async (db): Promise<Omit<Wire, 'added' |
     ]
   })
 
-  const pay = scb.results as OfficialPay[]
-  const official: Wire['official'] = pay.map((entry) => [
-    entry.job_key === ALL ? ALL_JOBS : jobAt(entry.job_key, entry.job_title, entry.job_title_en, entry.field),
-    entry.year,
-    entry.p10_sek,
-    entry.lower_sek,
-    entry.monthly_sek,
-    entry.upper_sek,
-    entry.p90_sek,
-  ])
+  for (const { job_key, job_title, job_title_en, field } of known) jobAt(job_key, job_title, job_title_en, field)
   for (const [field, english] of Object.entries(FIELDS) as [Field, string][])
     jobAt(OTHER_JOB + field.replace('_', '-'), `Annat jobb: ${strings.sv.fields[field]}`, `Other job: ${english}`, field)
 
-  const source = pay.length ? { name: pay[0].source_name, url: pay[0].source_url } : null
-
   return {
-    jobs,
-    fields: choices(FIELDS),
-    regions,
-    rows,
-    official,
-    source,
-    stars: (github.results as { stars: number | null }[])[0].stars,
-    rates: readRates((exchange.results as { rates: string }[])[0].rates),
+    details,
+    wire: {
+      jobs,
+      fields: choices(FIELDS),
+      regions,
+      rows,
+      groups,
+      stars: (github.results as { stars: number | null }[])[0].stars,
+      rates: readRates((exchange.results as { rates: string }[])[0].rates),
+    },
   }
 })
 
@@ -98,7 +104,7 @@ const insert = (db: D1Database, table: string, row: SqlRow) => {
 }
 
 export async function saveSalary(db: D1Database, input: unknown) {
-  const { jobs } = await salaries.read(db)
+  const { jobs } = (await salaries.read(db)).wire
   const { job: key, region, years, amount } = (input ?? {}) as Partial<NewSalary>
   const job = jobs.find((entry) => entry.key === key)
   const inside = Number(amount) >= LEAST_PAY && Number(amount) <= MOST_PAY && Number(years) <= MOST_YEARS

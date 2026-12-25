@@ -1,12 +1,7 @@
-import { useSalaries } from '@/data/store'
+const PAGE = 'https://www.scb.se/hitta-statistik/statistik-efter-amne/arbetsmarknad/loner-och-arbetskostnader/lonestrukturstatistik-hela-ekonomin/'
 
-export function OfficialSource({ name }: { name?: string }) {
-  const { source } = useSalaries().catalog
-  return (
-    source && (
-      <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
-        {name ?? source.name}
-      </a>
-    )
-  )
-}
+export const OfficialSource = ({ name }: { name: string }) => (
+  <a href={PAGE} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+    {name}
+  </a>
+)

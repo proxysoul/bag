@@ -12,15 +12,16 @@ import { useText } from '@/strings/language'
 export function LineUp() {
   const text = useText()
   const { answer, convert, money, marked, isFriend } = useSalaries()
-  const { written, line } = answer
-  const spots = spotsOf(line, marked)
+  const { fromScb, line, centre } = answer
+  const spots = spotsOf(line, marked, centre)
+  const notes = { lowest: fromScb ? text.low : text.lowest, middle: text.middle, highest: fromScb ? text.high : text.highest }
   const most = Math.max(1, ...spots.map((spot) => spot.pay))
-  const noteOf = ({ mine, note }: Spot) => (mine ? (isFriend ? text.friend : text.you) : note && text[note])
+  const noteOf = ({ mine, note }: Spot) => (mine ? (isFriend ? text.friend : text.you) : note && notes[note])
 
   return (
     <figure className="flex min-w-0 flex-col">
       <div className="flex h-9 items-center justify-between gap-4">
-        <figcaption className="text-base font-medium">{written ? text.lineUp(line.length) : line.length > 0 && text.officialLine}</figcaption>
+        <figcaption className="text-base font-medium">{fromScb ? text.scbLine : line.length > 0 && text.lineUp(line.length)}</figcaption>
         <ShareButton />
       </div>
       <div className="mt-4 flex h-72 items-end gap-1 border-b border-foreground/20 sm:gap-2 lg:h-80">
@@ -33,13 +34,13 @@ export function LineUp() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={settle}
-              className={cn('relative h-full max-w-24 min-w-0 flex-1', spot.mine && 'text-mark')}
+              className={cn('relative h-full min-w-0 flex-1', !fromScb && 'max-w-24', spot.mine && 'text-mark')}
             >
               <div className="absolute inset-x-0 top-14 bottom-0">
                 <motion.div
                   className={cn(
                     'absolute inset-0 origin-bottom rounded-t-md transition-colors duration-500',
-                    spot.mine ? 'bg-mark' : !written ? 'official' : spot.middle ? 'bg-chart' : 'bg-chart-soft',
+                    spot.mine ? 'bg-mark' : spot.middle ? 'bg-chart' : 'bg-chart-soft',
                   )}
                   initial={{ scaleY: 0 }}
                   animate={{ scaleY: spot.pay / most }}
@@ -62,7 +63,10 @@ export function LineUp() {
       </div>
       <div className="mt-2 flex h-5 gap-1 text-xs text-muted-foreground sm:gap-2 sm:text-sm">
         {spots.map((spot) => (
-          <span key={spot.key} className={cn('flex max-w-24 min-w-0 flex-1 justify-center whitespace-nowrap', spot.mine && 'font-medium text-mark')}>
+          <span
+            key={spot.key}
+            className={cn('flex min-w-0 flex-1 justify-center whitespace-nowrap', !fromScb && 'max-w-24', spot.mine && 'font-medium text-mark')}
+          >
             <span className={cn(marked !== null && spot.note === 'middle' && 'max-sm:hidden')}>{noteOf(spot)}</span>
           </span>
         ))}

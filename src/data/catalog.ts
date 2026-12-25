@@ -1,12 +1,26 @@
+import type { OfficialGroup } from '@db/schema'
 import type { Strings } from '@/strings'
-import { type AddedRow, ALL_JOBS, type Catalog, type Choice, type Filters, type Salary, type Wire } from './types'
+import type { AddedRow, Catalog, Choice, Filters, Official, Salary, Wire } from './types'
 
 const EVERYTHING: Filters = { query: '', job: null, field: null, region: null, band: null, year: null }
 
 const named = (choices: Choice[], names: Record<string, string | undefined>) => choices.map(({ key, label }) => ({ key, label: names[key] ?? label }))
 
-export const catalogOf = ({ rows, official, jobs, fields, regions, source, rates, stars }: Omit<Wire, 'added' | 'home'>, text: Strings): Catalog => ({
-  source,
+const SHARES = [10, 25, 50, 75, 90]
+
+export const officialYears = (years: OfficialGroup['years']): Official[] =>
+  years.map(([year, ...pays]) => ({
+    year,
+    lower: pays[1],
+    middle: pays[2],
+    upper: pays[3],
+    points: SHARES.flatMap((share, place): Official['points'] => {
+      const pay = pays[place]
+      return pay === null ? [] : [[share, pay]]
+    }),
+  }))
+
+export const catalogOf = ({ rows, groups, jobs, fields, regions, rates, stars }: Omit<Wire, 'added' | 'home' | 'detail'>, text: Strings): Catalog => ({
   rates,
   stars,
   jobs: jobs.map(({ english, label, ...job }) =>
@@ -14,14 +28,7 @@ export const catalogOf = ({ rows, official, jobs, fields, regions, source, rates
   ),
   fields: named(fields, text.fields),
   regions: named(regions, text.regions),
-  official: official.map(([job, year, p10, lower, middle, upper, p90]) => ({
-    job: job === ALL_JOBS ? null : job,
-    year,
-    lower,
-    middle,
-    upper,
-    line: [p10, lower, middle, upper, p90].filter((value) => value !== null),
-  })),
+  groups: groups.map(([code, employees, years]) => ({ code, employees, years: officialYears(years) })),
   salaries: rows.map(([person, job, region, years, amount, date, latest], id) => ({
     id,
     person,
@@ -70,9 +77,4 @@ export function filtersOf(topic: Topic, catalog: Catalog): Filters {
   if (!topic) return EVERYTHING
   if ('field' in topic) return { ...EVERYTHING, field: topic.field }
   return { ...EVERYTHING, job: topic.job, query: labelOf(topic, catalog) }
-}
-
-export function officialOf(catalog: Catalog, job: string | null) {
-  const place = job === null ? null : catalog.jobs.findIndex((entry) => entry.key === job)
-  return catalog.official.filter((entry) => entry.job === place).toSorted((a, b) => a.year - b.year)
 }

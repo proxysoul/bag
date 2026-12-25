@@ -93,7 +93,7 @@
   --chart: light-dark(#1f4fa3, #86aef0);
   --chart-soft: light-dark(#b4caef, #2f4a78);
   --star: #f5b301;
-  --official: light-dark(#7a828a, #8d959d);
+  --written: light-dark(#7a828a, #8d959d);
   --mark: light-dark(#c2410c, #ff9b61);
 }
 
@@ -109,9 +109,9 @@
   font-variant-numeric: proportional-nums;
 }
 
-@utility official {
-  background: repeating-linear-gradient(135deg, var(--official) 0 2px, transparent 2px 6px);
-  box-shadow: inset 0 0 0 1px var(--official);
+@utility written {
+  background: repeating-linear-gradient(135deg, var(--written) 0 2px, transparent 2px 6px);
+  box-shadow: inset 0 0 0 1px var(--written);
 }
 
 @layer base {

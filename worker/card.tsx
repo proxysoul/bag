@@ -5,7 +5,6 @@ import { readAddress } from '@/data/address'
 import { answerOf, converter, rateOf, type Spot, spotsOf } from '@/data/answer'
 import { readCard, type Shape } from '@/data/card-address'
 import { catalogOf, withAdded } from '@/data/catalog'
-import { shareBelow } from '@/data/stats'
 import { type Currency, KRONA } from '@/data/types'
 import { moneyIn, signOf } from '@/lib/format'
 import { LOGO } from '@/lib/logo'
@@ -66,17 +65,18 @@ export async function card(request: Request, env: Env, context: ExecutionContext
   const url = new URL(request.url)
   const { shape, address } = readCard(url)
   const text = strings[splitPath(address.split('?')[0]).language ?? 'sv']
-  const base = catalogOf(await salaries.read(env.DB), text)
+  const { wire, details } = await salaries.read(env.DB)
+  const base = catalogOf(wire, text)
   const { filters, period, tax, currency, also, added: showAdded, pay: mine } = readAddress(address, base, KRONA)
   const catalog = showAdded ? withAdded(base, await added.read(env.DB)) : base
-  const answer = answerOf(catalog, filters, text)
+  const answer = answerOf(catalog, filters, text, (code) => details.get(code) ?? null)
   const rate = rateOf(catalog.rates, currency)
   const { convert } = converter(period, tax, rate)
   const moneyOf = (code: Currency) => moneyIn(text.code, code, rateOf(catalog.rates, code), period, drawnSign(signOf(text.code, code), code))
   const money = moneyOf(currency)
   const alsoIn = (krona: number) => also.map((code) => moneyOf(code).full(converter(period, tax, rateOf(catalog.rates, code)).convert(krona)))
-  const { written, pay, lower, upper, line, searched, label, place, officialNow, crowd } = answer
-  const spots = spotsOf(line, mine)
+  const { pay, lower, upper, line, searched, label, place, official, area, rankOf, centre } = answer
+  const spots = spotsOf(line, mine, centre)
   const most = Math.max(1, ...spots.map((spot) => spot.pay))
   const { width, height, pad, column, bars } = SIZES[shape]
   const tall = shape === 'tall'
@@ -89,7 +89,7 @@ export async function card(request: Request, env: Env, context: ExecutionContext
   const alsoSize = ALSO[shape]
   const room = bars.text * (HEAD * 2 + 1.1)
   const each = (bars.width - bars.gap * (spots.length - 1)) / Math.max(spots.length, 1)
-  const fillOf = (spot: Spot) => (spot.mine ? MARK : !written ? GREY : spot.middle ? DARK : SOFT)
+  const fillOf = (spot: Spot) => (spot.mine ? MARK : spot.middle ? DARK : SOFT)
   const unit = [period === 'year' ? text.year : text.month, tax === 'after' ? text.after : text.before].join(' · ').toLowerCase()
   const heading = searched ? [label, place].filter((part, index) => part && (index === 0 || part !== label)).join(', ') : text.title
   const [normal, strong] = await Promise.all([fontOf(regular), fontOf(bold)])
@@ -131,7 +131,7 @@ export async function card(request: Request, env: Env, context: ExecutionContext
           <span style={{ fontSize: tall ? 64 : 46, fontWeight: 600, letterSpacing: -1.5, lineHeight: 1.1 }}>{heading}</span>
           <div style={{ display: 'flex', flexDirection: isBeside ? 'row' : 'column', gap: isBeside ? gap : 14, marginTop: tall ? 44 : 26 }}>
             <Figure
-              label={written || !officialNow ? text.normal : `${text.officialPay}, ${text.scb} ${officialNow.year}`}
+              label={official ? `${area ? text.averagePay : text.normal}, ${text.scb} ${official.year}` : text.normal}
               value={normalPay}
               size={mine ? both : fit(normalPay, tall ? 116 : 92, column)}
               also={alsoIn(pay)}
@@ -142,7 +142,7 @@ export async function card(request: Request, env: Env, context: ExecutionContext
             {mine && <Figure label={text.cardMine} value={minePay} size={both} also={alsoIn(mine)} alsoSize={alsoSize} room={roomEach} colour={MARK} />}
           </div>
           <span style={{ marginTop: tall ? 26 : 14, fontSize: tall ? 32 : 25, color: mine ? MARK : INK }}>
-            {mine ? text.cardBelow(shareBelow(crowd.salaries, mine)) : lower && upper ? text.half(money.first(convert(lower)), money.full(convert(upper))) : ''}
+            {mine ? text.cardBelow(text.rank(rankOf(mine))) : lower && upper ? text.half(money.first(convert(lower)), money.full(convert(upper))) : ''}
           </span>
           <span style={{ marginTop: 6, fontSize: tall ? 28 : 22, color: QUIET }}>{unit}</span>
         </div>

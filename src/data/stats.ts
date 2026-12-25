@@ -50,6 +50,17 @@ export function shareBelow(salaries: Salary[], amount: number) {
   return Math.round((below / salaries.length) * 100)
 }
 
+export type Rank = { kind: 'exact' | 'about' | 'under' | 'over'; share: number }
+
+export function rankAmong(points: [share: number, pay: number][], amount: number): Rank {
+  const above = points.findIndex(([, pay]) => pay >= amount)
+  if (above === 0) return { kind: 'under', share: points[0][0] }
+  if (above < 0) return { kind: 'over', share: points[points.length - 1][0] }
+  const [lowShare, low] = points[above - 1]
+  const [highShare, high] = points[above]
+  return { kind: 'about', share: Math.round(lowShare + ((amount - low) / (high - low)) * (highShare - lowShare)) }
+}
+
 export const inYear = (salaries: Salary[], year: number | null) => salaries.filter((salary) => (year ? salary.year === year : salary.latest))
 
 const group = (key: string, label: string, salaries: Salary[]): Group => ({ key, label, salaries, ...summarize(salaries) })

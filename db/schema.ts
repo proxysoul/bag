@@ -139,23 +139,19 @@ export const submissionSchema = salarySchema.omit({
   unsure_fields: true,
 })
 
-export const officialPaySchema = z.object({
-  job_key: salarySchema.shape.job_key,
-  job_title: salarySchema.shape.job_title,
-  job_title_en: salarySchema.shape.job_title_en,
-  field: salarySchema.shape.field,
+const pays = z.record(z.string(), whole)
+const maybe = whole.nullable()
+
+export const officialGroupSchema = z.object({
   ssyk: z.string().regex(/^\d{4}$/),
-  year: z.number().int().min(2000).max(2100),
-  monthly_sek: whole,
-  p10_sek: whole.nullable().default(null),
-  lower_sek: whole.nullable().default(null),
-  upper_sek: whole.nullable().default(null),
-  p90_sek: whole.nullable().default(null),
-  source_name: z.string(),
-  source_url: z.url(),
+  name: z.string(),
+  name_en: z.string(),
+  employees: maybe,
+  years: z.array(z.tuple([z.number().int(), maybe, maybe, whole, maybe, maybe])),
+  detail: z.object({ region: pays, age: pays, education: pays, sector: pays, sex: pays }),
 })
 
-export type OfficialPay = z.infer<typeof officialPaySchema>
+export type OfficialGroup = z.infer<typeof officialGroupSchema>
 export type SalaryHistory = z.infer<typeof historySchema>
 export type Salary = z.infer<typeof salarySchema>
 export type SalarySubmission = z.infer<typeof submissionSchema>

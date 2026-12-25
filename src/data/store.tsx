@@ -1,16 +1,22 @@
+import type { OfficialGroup } from '@db/schema'
 import { createContext, type ReactNode, use, useEffect, useState } from 'react'
 import { moneyIn, rounded } from '@/lib/format'
 import { useLanguage } from '@/strings/language'
 import { type Period, readAddress, type Tax, writeAddress } from './address'
 import { answerOf, converter, rateOf } from './answer'
 import { catalogOf, filtersOf, withAdded } from './catalog'
-import { shareBelow, yearsIn } from './stats'
-import { type AddedRow, type Currency, type Filters, KRONA, MOST_PAY, type NewSalary, type Wire } from './types'
+import { yearsIn } from './stats'
+import { type AddedRow, ALL_JOBS, type Currency, type Filters, KRONA, MOST_PAY, type NewSalary, type Wire } from './types'
 
 export type Sent = 'saved' | 'busy' | 'failed'
 
 const TOO_MANY = 429
 const PICKED = 'currency'
+
+const loadDetail = (code: string) =>
+  fetch(`/api/official/${code}`)
+    .then((response) => (response.ok ? (response.json() as Promise<OfficialGroup>) : null))
+    .catch(() => null)
 
 const loadAdded = () =>
   fetch('/api/added')
@@ -30,11 +36,14 @@ function useStore(wire: Wire, href: string) {
   const [currency, setCurrency] = useState(first.currency)
   const [typedPay, setTypedPay] = useState<{ amount: number; currency: Currency } | null>(null)
   const [friend, setFriend] = useState(first.pay)
+  const [details, setDetails] = useState<Record<string, OfficialGroup>>(wire.detail ? { [wire.detail.ssyk]: wire.detail } : {})
+  const [lastCode, setLastCode] = useState(wire.detail?.ssyk ?? ALL_JOBS)
   const [newest, setNewest] = useState<number | null>(null)
 
   const filters: Filters = typed.job ? { ...typed, query: catalog.jobs.find((job) => job.key === typed.job)?.label ?? '' } : typed
-  const answer = answerOf(catalog, filters, text)
-  const { index, only, salaries, crowd, label, pay } = answer
+  const answer = answerOf(catalog, filters, text, (code) => details[code] ?? null)
+  const code = answer.group?.code ?? null
+  const { index, only, salaries, label, pay } = answer
   const rate = rateOf(catalog.rates, currency)
   const money = moneyIn(text.code, currency, rate, period)
   const yours = typedPay && typedPay.amount / rateOf(catalog.rates, typedPay.currency)
@@ -49,6 +58,20 @@ function useStore(wire: Wire, href: string) {
     history.replaceState(null, '', address)
     document.title = title
   }, [address, title])
+
+  const isMissing = code !== null && !(code in details)
+  useEffect(() => {
+    if (!code || !isMissing) return
+    let wanted = true
+    loadDetail(code).then((detail) => {
+      if (!detail) return
+      setDetails((now) => ({ ...now, [code]: detail }))
+      if (wanted) setLastCode(code)
+    })
+    return () => {
+      wanted = false
+    }
+  }, [code, isMissing])
 
   const change = (next: Partial<Filters>) => setTyped((now) => ({ ...now, ...next }))
 
@@ -101,7 +124,9 @@ function useStore(wire: Wire, href: string) {
     },
     marked,
     isFriend,
-    share: marked === null ? null : shareBelow(crowd.salaries, marked),
+    rank: marked === null ? null : answer.rankOf(marked),
+    detail: code ? (details[code] ?? details[lastCode] ?? null) : null,
+    isLoading: isMissing,
     shareAddress: (withPay: boolean, also: Currency[]) => writeAddress({ ...view, currency, also, pay: withPay ? yours : null }, only, text.code),
     title,
     add,

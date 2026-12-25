@@ -5,10 +5,11 @@ import { llms } from './llms'
 import { page } from './page'
 import { refreshRates } from './rates'
 import { saveRating } from './ratings'
-import { saveSalary } from './salaries'
+import { salaries, saveSalary } from './salaries'
 
 export { Room } from './room'
 
+const OFFICIAL = '/api/official/'
 const MOVED = 308
 const TOO_MANY = 429
 
@@ -24,6 +25,10 @@ export default {
     if (route === 'POST /api/salaries') {
       if (await isTooMany(request, env.ADD_LIMIT, 'salary')) return new Response(null, { status: TOO_MANY })
       return saveSalary(env.DB, await request.json().catch(() => null))
+    }
+    if (request.method === 'GET' && pathname.startsWith(OFFICIAL)) {
+      const group = (await salaries.read(env.DB)).details.get(pathname.slice(OFFICIAL.length))
+      return group ? Response.json(group, { headers: { 'cache-control': 'public, max-age=3600' } }) : new Response(null, { status: 404 })
     }
     if (route === 'GET /api/added') return addedRows(request, env.DB)
     if (route === 'POST /api/ratings') {
