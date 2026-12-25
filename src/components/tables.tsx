@@ -141,7 +141,7 @@ export function Tables() {
           idOf={({ job }) => job.key}
           first={{ key: 'count', down: true }}
           onOpen={openJob}
-          grid="grid grid-cols-[minmax(0,1fr)_7rem] gap-x-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_4rem_9rem_minmax(0,1.4fr)]"
+          grid="grid grid-cols-[minmax(0,1fr)_7rem] gap-x-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_4rem_minmax(0,1.3fr)_6rem]"
           columns={[
             {
               key: 'job',
@@ -156,20 +156,13 @@ export function Tables() {
               sort: (a, b) => names(fieldOf(a.job.field), fieldOf(b.job.field)),
               cell: ({ job }) => <span className={quiet}>{fieldOf(job.field)}</span>,
             },
-            { key: 'count', label: text.people, wide: true, right: true, sort: (a, b) => a.summary.count - b.summary.count, cell: ({ summary }) => summary.count },
-            {
-              key: 'half',
-              label: text.usual,
-              wide: true,
-              sort: (a, b) => a.summary.upper - a.summary.lower - (b.summary.upper - b.summary.lower),
-              cell: ({ summary }) => <span className={cn(quiet, 'tabular-nums')}>{text.range(amount(convert(summary.lower)), amount(convert(summary.upper)))}</span>,
-            },
+            { key: 'count', label: text.people, wide: true, right: true, sort: (a, b) => a.summary.count - b.summary.count, cell: ({ summary }) => summary.count || '' },
             {
               key: 'middle',
               label: text.normal,
               right: true,
               sort: (a, b) => a.summary.middle - b.summary.middle,
-              cell: ({ summary }) => (
+              cell: ({ summary, official }) => (
                 <span className="flex items-center justify-end gap-4">
                   <span className="h-2 flex-1 max-md:hidden">
                     <motion.span
@@ -179,9 +172,24 @@ export function Tables() {
                       transition={settle}
                     />
                   </span>
-                  <Rolling value={convert(summary.middle)} format={amount} className="w-16 text-right text-[0.9375rem] font-medium" />
+                  {summary.count > 0 ? (
+                    <Rolling value={convert(summary.middle)} format={amount} className="w-16 text-right text-[0.9375rem] font-medium" />
+                  ) : (
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      <span className="official size-2.5 rounded-[2px] md:hidden" />
+                      <span className="md:hidden">{official && amount(convert(official.middle))}</span>
+                    </span>
+                  )}
                 </span>
               ),
+            },
+            {
+              key: 'official',
+              label: text.officialPay,
+              wide: true,
+              right: true,
+              sort: (a, b) => (a.official?.middle ?? 0) - (b.official?.middle ?? 0),
+              cell: ({ official }) => official && <Rolling value={convert(official.middle)} format={amount} className="text-muted-foreground" />,
             },
           ]}
         />

@@ -56,21 +56,25 @@ export const plain = (value: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
 
-export function pick(catalog: Catalog, filters: Filters) {
+export function matcher(catalog: Catalog, filters: Filters) {
   const words = plain(filters.query).split(/\s+/).filter(Boolean)
   const fields = new Map(catalog.fields.map((field) => [field.key, field.label]))
-  return catalog.salaries.filter((salary) => {
-    const job = catalog.jobs[salary.job]
-    const region = catalog.regions[salary.region]
-    if (filters.job) {
-      if (job.key !== filters.job) return false
-    } else if (filters.query) {
-      const name = plain(`${job.label} ${fields.get(job.field)} ${region?.label ?? ''}`)
-      if (!words.every((word) => name.includes(word))) return false
-    }
+  return (place: number, region = '') => {
+    const job = catalog.jobs[place]
     if (filters.field && job.field !== filters.field) return false
+    if (filters.job) return job.key === filters.job
+    const name = plain(`${job.label} ${fields.get(job.field)} ${region}`)
+    return words.every((word) => name.includes(word))
+  }
+}
+
+export function pick(catalog: Catalog, filters: Filters) {
+  const named = matcher(catalog, filters)
+  return catalog.salaries.filter((salary) => {
+    const region = catalog.regions[salary.region]
     if (filters.region && region?.key !== filters.region) return false
-    return !filters.band || bandOf(salary.years)?.key === filters.band
+    if (filters.band && bandOf(salary.years)?.key !== filters.band) return false
+    return named(salary.job, region?.label)
   })
 }
 

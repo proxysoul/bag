@@ -12,12 +12,14 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "tsBuildInfoFile": "node_modules/.tmp/worker.tsbuildinfo",
+    "jsx": "react-jsx",
     "lib": [
       "ESNext"
     ],
     "types": [
       "./.cloudflare/types/index.d.ts",
-      "node"
+      "node",
+      "vite/client"
     ],
     "paths": {
       "@/*": [

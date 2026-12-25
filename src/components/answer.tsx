@@ -1,5 +1,6 @@
 import { Keep } from '@/components/keep'
 import { LineUp } from '@/components/line-up'
+import { OfficialSource } from '@/components/official-source'
 import { Rolling } from '@/components/rolling'
 import { Segmented } from '@/components/segmented'
 import { YourSalary } from '@/components/your-salary'
@@ -19,7 +20,11 @@ const TAXES: { key: Tax; label: string }[] = [
 
 export function Answer() {
   const { catalog, answer, yours, convert, period, setPeriod, tax, setTax } = useSalaries()
-  const { summary, crowd } = answer
+  const { summary, crowd, officialNow } = answer
+  const written = summary.count > 0
+  const pay = written ? summary.middle : (officialNow?.middle ?? 0)
+  const lower = written ? summary.lower : officialNow?.lower
+  const upper = written ? summary.upper : officialNow?.upper
 
   return (
     <section className="grid gap-x-16 gap-y-12 lg:grid-cols-[20rem_minmax(0,1fr)]">
@@ -29,15 +34,33 @@ export function Answer() {
           <span className="whitespace-nowrap text-muted-foreground">{text.peopleCount(summary.count)}</span>
         </p>
         {catalog.sample && <p className="mt-1 text-sm text-mark">{text.sample}</p>}
-        <p className="mt-5 text-sm text-muted-foreground">{text.normal}</p>
-        <Rolling value={convert(summary.middle)} format={kronor} className="mt-0.5 block text-5xl font-semibold tracking-tight" />
-        <p className="mt-2 text-sm">{text.half(amount(convert(summary.lower)), amount(convert(summary.upper)))}</p>
+        <p className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
+          {written || !officialNow ? (
+            text.normal
+          ) : (
+            <>
+              <span className="official size-3 rounded-[3px]" />
+              {text.official} <OfficialSource />, {officialNow.year}
+            </>
+          )}
+        </p>
+        <Rolling value={convert(pay)} format={kronor} className="mt-0.5 block text-5xl font-semibold tracking-tight" />
+        <p className="mt-2 min-h-5 text-sm">{lower && upper ? text.half(amount(convert(lower)), amount(convert(upper))) : ''}</p>
+        {written && officialNow && (
+          <p className="mt-3 flex items-center gap-2 text-sm">
+            <span className="official size-3 rounded-[3px]" />
+            <Rolling value={convert(officialNow.middle)} format={kronor} className="font-medium" />
+            <span className="text-muted-foreground">
+              {text.official} <OfficialSource />, {officialNow.year}
+            </span>
+          </p>
+        )}
         <div className="mt-5 grid grid-cols-[5fr_6fr] gap-2">
           <Segmented options={PERIODS} value={period} onChange={setPeriod} />
           <Segmented options={TAXES} value={tax} onChange={setTax} />
         </div>
         <div className="mt-6">
-          <Keep pay={summary.middle} />
+          <Keep pay={pay} />
         </div>
         <YourSalary className="mt-7" />
         <p className="mt-2 min-h-5 text-sm text-mark">{yours !== null && text.below(shareBelow(crowd.salaries, yours), crowd.label)}</p>

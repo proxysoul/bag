@@ -1,16 +1,25 @@
 import { Growth } from '@/components/growth'
-import type { Group } from '@/data/stats'
+import { Written } from '@/components/written'
 import { useSalaries } from '@/data/store'
 import { amount } from '@/lib/format'
 import { text } from '@/strings'
 
 export function Trends() {
   const { answer, convert } = useSalaries()
-  const shown = (groups: Group[]) => groups.map((group) => ({ ...group, middle: convert(group.middle) }))
+  const bands = answer.bands.map(({ key, label, middle }) => ({ key, label, people: convert(middle) }))
+  const people = new Map(answer.perYear.map((group) => [group.key, convert(group.middle)]))
+  const official = new Map(answer.official.map((entry) => [String(entry.year), convert(entry.middle)]))
+  const years = [...new Set([...people.keys(), ...official.keys()])]
+    .sort()
+    .map((year) => ({ key: year, label: year, people: people.get(year) ?? null, official: official.get(year) ?? null }))
+
   return (
-    <section className="grid gap-x-16 gap-y-14 lg:grid-cols-2">
-      <Growth title={text.byExperience} groups={shown(answer.bands)} show={amount} />
-      {answer.perYear.length > 1 && <Growth title={text.overTime} groups={shown(answer.perYear)} show={amount} />}
-    </section>
+    <div className="grid gap-6">
+      <div className="grid gap-x-16 gap-y-14 lg:grid-cols-2">
+        {bands.length > 0 && <Growth title={text.byExperience} bars={bands} show={amount} />}
+        {years.length > 1 && <Growth title={text.overTime} bars={years} show={amount} />}
+      </div>
+      {official.size > 0 && <Written />}
+    </div>
   )
 }

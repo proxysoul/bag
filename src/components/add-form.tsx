@@ -6,6 +6,7 @@ import { JobField } from '@/components/job-field'
 import { NumberField } from '@/components/number-field'
 import { Pick } from '@/components/pick'
 import { useSalaries } from '@/data/store'
+import { MOST_PAY, MOST_YEARS } from '@/data/types'
 import { useNewSalary } from '@/data/use-new-salary'
 import { text } from '@/strings'
 
@@ -22,7 +23,7 @@ type Props = { onClose: () => void; onAdded: () => void }
 
 export function AddForm({ onClose, onAdded }: Props) {
   const { catalog } = useSalaries()
-  const { draft, set, setTitle, ready, state, send } = useNewSalary()
+  const { draft, set, ready, state, send } = useNewSalary()
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -30,23 +31,26 @@ export function AddForm({ onClose, onAdded }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="grid items-end gap-4 sm:grid-cols-2 sm:*:first:col-span-2">
+    <form onSubmit={submit} className="grid items-end gap-4 sm:grid-cols-2 sm:*:first:col-span-2 sm:[&>:nth-child(n+4)]:col-span-2">
       <Cell label={text.job}>
-        <JobField className={box} hint="" value={draft.title} onChange={(job) => setTitle(job?.label ?? '')} onNew={setTitle} />
-      </Cell>
-      <Cell label={text.field}>
-        <Pick className={box} value={draft.field} options={catalog.fields} onChange={(field) => set({ field })} />
+        <JobField
+          className={box}
+          hint=""
+          value={catalog.jobs.find((job) => job.key === draft.job)?.label ?? ''}
+          onChange={(job) => set({ job: job?.key ?? null })}
+        />
       </Cell>
       <Cell label={text.region}>
         <Pick className={box} value={draft.region} options={catalog.regions} onChange={(region) => set({ region })} />
       </Cell>
       <Cell label={text.addYears}>
-        <NumberField className={box} most={60} value={draft.years} onChange={(years) => set({ years })} />
+        <NumberField className={box} most={MOST_YEARS} value={draft.years} onChange={(years) => set({ years })} />
       </Cell>
-      <Cell label={state === 'failed' ? text.failed : text.addPay}>
-        <NumberField className={box} most={999_999} value={draft.amount} onChange={(amount) => set({ amount })} />
+      <Cell label={text.addPay}>
+        <NumberField className={box} most={MOST_PAY} value={draft.amount} onChange={(amount) => set({ amount })} />
       </Cell>
-      <div className="flex gap-2 sm:col-span-2">
+      <p className="h-5 text-sm text-mark">{state === 'busy' ? text.busy : state === 'failed' && text.failed}</p>
+      <div className="flex gap-2">
         <IconButton type="submit" icon={CheckIcon} disabled={!ready || state === 'sending'} className="h-10 flex-1">
           {text.send}
         </IconButton>

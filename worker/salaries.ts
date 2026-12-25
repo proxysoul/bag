@@ -1,6 +1,6 @@
 import { fromSubmission, jobKey, monthlySek, toSql, type SqlRow } from '../db/rows.ts'
 import { FIELDS, REGIONS, submissionSchema, type Field, type Region, type Salary } from '../db/schema.ts'
-import type { Job, Wire } from '../src/data/types.ts'
+import { LEAST_PAY, MOST_PAY, MOST_YEARS, type Job, type NewSalary, type Wire } from '../src/data/types.ts'
 import { sampleRows } from './sample.ts'
 
 type Now = Pick<Salary, 'id' | 'source' | 'posted_month' | 'monthly_sek' | 'job_key' | 'job_title' | 'field' | 'region' | 'years_experience'>
@@ -49,7 +49,7 @@ export async function readSalaries(db: D1Database): Promise<Wire> {
     return [...earlier, [person, jobAt(row.job_key, row.job_title, row.field), region, row.years_experience, row.monthly_sek!, row.posted_month, 1]]
   })
 
-  return { sample, jobs, fields: choices(FIELDS), regions, rows }
+  return { sample, jobs, fields: choices(FIELDS), regions, rows, official: [], source: null }
 }
 
 const insert = (db: D1Database, table: string, row: SqlRow) => {
@@ -58,9 +58,13 @@ const insert = (db: D1Database, table: string, row: SqlRow) => {
 }
 
 export async function saveSalary(db: D1Database, input: unknown) {
-  const checked = submissionSchema.safeParse(input)
-  if (!checked.success) return new Response(null, { status: 400 })
-  const { salary } = toSql(fromSubmission({ ...checked.data, history: [] }))
+  const { jobs } = await readSalaries(db)
+  const { job: key, region, years, amount } = (input ?? {}) as Partial<NewSalary>
+  const job = jobs.find((entry) => entry.key === key)
+  const inside = Number(amount) >= LEAST_PAY && Number(amount) <= MOST_PAY && Number(years) <= MOST_YEARS
+  const checked = submissionSchema.safeParse({ job_title: job?.label, field: job?.field, region, years_experience: years, amount })
+  if (!job || !inside || !checked.success) return new Response(null, { status: 400 })
+  const { salary } = toSql({ ...fromSubmission(checked.data), job_key: job.key })
   await insert(db, 'salaries', salary).run()
   return new Response(null, { status: 201 })
 }

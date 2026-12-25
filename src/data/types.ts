@@ -1,5 +1,3 @@
-import type { SalarySubmission } from '@db/schema'
-
 export type Choice = { key: string; label: string }
 export type Job = Choice & { field: string }
 export type Band = 'b0' | 'b3' | 'b6' | 'b11' | 'b21'
@@ -16,12 +14,25 @@ export type Salary = {
   latest: boolean
 }
 
+export type Official = {
+  job: number | null
+  year: number
+  middle: number
+  lower: number | null
+  upper: number | null
+  line: number[]
+}
+
+export type Source = { name: string; url: string }
+
 export type Wire = {
   sample: boolean
   jobs: Job[]
   fields: Choice[]
   regions: Choice[]
   rows: [person: number, job: number, region: number, years: number | null, amount: number, date: string, latest: 0 | 1][]
+  official: Official[]
+  source: Source | null
 }
 
 export type Catalog = Omit<Wire, 'rows'> & { salaries: Salary[] }
@@ -35,4 +46,8 @@ export type Filters = {
   year: number | null
 }
 
-export type NewSalary = Pick<SalarySubmission, 'job_title' | 'field' | 'region' | 'years_experience' | 'amount'>
+export type NewSalary = { job: string; region: string; years: number; amount: number }
+
+export const LEAST_PAY = 1_000
+export const MOST_PAY = 999_999
+export const MOST_YEARS = 60

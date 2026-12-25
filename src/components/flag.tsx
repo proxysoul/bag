@@ -16,5 +16,5 @@ const flagOf = (code: string) => {
 
 export function Flag({ code, className }: { code: string; className?: string }) {
   const source = use(flagOf(code))
-  return source ? <img src={source} alt="" className={cn('size-5 rounded-full object-cover', className)} /> : <Earth className={cn('size-5 text-muted-foreground', className)} strokeWidth={1.5} />
+  return source ? <img src={source} alt="" className={cn('size-5 rounded-full object-cover ring-1 ring-foreground/10', className)} /> : <Earth className={cn('size-5 text-muted-foreground', className)} strokeWidth={1.5} />
 }

@@ -10,7 +10,8 @@ import { text } from '@/strings'
 
 export function LineUp() {
   const { answer, convert, yours } = useSalaries()
-  const people = lineUp(answer.salaries)
+  const written = answer.salaries.length > 0
+  const people = written ? lineUp(answer.salaries) : (answer.officialNow?.line ?? [])
   const spots = people.map((pay, index) => ({ key: String(index), pay, you: false }))
   if (yours !== null && people.length) spots.splice(people.filter((pay) => pay < yours).length, 0, { key: 'you', pay: yours, you: true })
   const most = Math.max(1, ...spots.map((spot) => spot.pay))
@@ -21,12 +22,12 @@ export function LineUp() {
     if (you) return text.you
     if (key === '0') return people.length > 1 ? text.lowest : ''
     if (key === String(people.length - 1)) return text.highest
-    return people.length > 4 && Number(key) === Math.floor(centre) ? text.middle : ''
+    return people.length > 2 && Number(key) === Math.floor(centre) ? text.middle : ''
   }
 
   return (
     <figure className="flex min-w-0 flex-col">
-      <figcaption className="text-base font-medium">{text.lineUp(people.length)}</figcaption>
+      <figcaption className="text-base font-medium">{written ? text.lineUp(people.length) : people.length > 0 && text.officialLine}</figcaption>
       <div className="mt-4 flex h-72 items-end gap-1 border-b border-foreground/20 sm:gap-2 lg:h-80">
         <AnimatePresence initial={false} mode="popLayout">
           {spots.map((spot, index) => (
@@ -41,7 +42,7 @@ export function LineUp() {
             >
               <div className="absolute inset-x-0 top-14 bottom-0">
                 <motion.div
-                  className={cn('absolute inset-0 origin-bottom rounded-t-md transition-colors duration-500', spot.you ? 'bg-mark' : isMiddle(spot.key) ? 'bg-chart' : 'bg-chart-soft')}
+                  className={cn('absolute inset-0 origin-bottom rounded-t-md transition-colors duration-500', spot.you ? 'bg-mark' : !written ? 'official' : isMiddle(spot.key) ? 'bg-chart' : 'bg-chart-soft')}
                   initial={{ scaleY: 0 }}
                   animate={{ scaleY: spot.pay / most }}
                   transition={{ ...settle, delay: index * 0.04 }}
