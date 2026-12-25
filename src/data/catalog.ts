@@ -1,12 +1,13 @@
 import type { Strings } from '@/strings'
-import { ALL_JOBS, type Catalog, type Choice, type Filters, type Wire } from './types'
+import { type AddedRow, ALL_JOBS, type Catalog, type Choice, type Filters, type Salary, type Wire } from './types'
 
 const EVERYTHING: Filters = { query: '', job: null, field: null, region: null, band: null, year: null }
 
 const named = (choices: Choice[], names: Record<string, string | undefined>) => choices.map(({ key, label }) => ({ key, label: names[key] ?? label }))
 
-export const catalogOf = ({ rows, official, jobs, fields, regions, ...rest }: Wire, text: Strings): Catalog => ({
-  ...rest,
+export const catalogOf = ({ rows, official, jobs, fields, regions, source, rates }: Omit<Wire, 'added'>, text: Strings): Catalog => ({
+  source,
+  rates,
   jobs: jobs.map(({ english, label, ...job }) =>
     text.code === 'en' && english && english !== label ? { ...job, label: english, other: label } : { ...job, label, other: null },
   ),
@@ -32,6 +33,19 @@ export const catalogOf = ({ rows, official, jobs, fields, regions, ...rest }: Wi
     latest: latest === 1,
   })),
 })
+
+export function withAdded(catalog: Catalog, rows: AddedRow[]): Catalog {
+  const jobs = new Map(catalog.jobs.map(({ key }, place) => [key, place]))
+  const regions = new Map(catalog.regions.map(({ key }, place) => [key, place]))
+  const first = catalog.salaries.length
+  const added = rows.flatMap(([key, region, years, amount, date], place): Salary[] => {
+    const job = jobs.get(key)
+    if (job === undefined) return []
+    const id = first + place
+    return [{ id, person: id, job, region: regions.get(region ?? '') ?? -1, years, amount, date, year: Number(date.slice(0, 4)), latest: true }]
+  })
+  return { ...catalog, salaries: [...catalog.salaries, ...added] }
+}
 
 export type Topic = { job: string } | { field: string } | null
 

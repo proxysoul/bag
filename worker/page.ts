@@ -2,20 +2,23 @@ import { render } from 'app-html'
 import { readAddress, writeAddress } from '@/data/address'
 import { answerOf, rateOf } from '@/data/answer'
 import { cardOf } from '@/data/card-address'
-import { catalogOf, topicOf } from '@/data/catalog'
+import { catalogOf, topicOf, withAdded } from '@/data/catalog'
 import { moneyIn } from '@/lib/format'
 import { type Language, splitPath, strings } from '@/strings'
-import { readSalaries } from './salaries'
+import { added } from './added'
+import { salaries } from './salaries'
 
 export async function page(request: Request, env: Env) {
   const { origin, pathname, search } = new URL(request.url)
   const { language: asked, path } = splitPath(pathname)
   const language = asked ?? preferred(request)
   const text = strings[language]
-  const [shell, wire] = await Promise.all([env.ASSETS.fetch(new URL('/', origin)), readSalaries(env.DB)])
-  const catalog = catalogOf(wire, text)
-  const topic = topicOf(path, catalog)
-  const view = readAddress(pathname + search, catalog)
+  const [shell, known] = await Promise.all([env.ASSETS.fetch(new URL('/', origin)), salaries.read(env.DB)])
+  const base = catalogOf(known, text)
+  const topic = topicOf(path, base)
+  const view = readAddress(pathname + search, base)
+  const wire = { ...known, added: view.added ? await added.read(env.DB) : null }
+  const catalog = wire.added ? withAdded(base, wire.added) : base
   const { label, searched, pay, only } = answerOf(catalog, view.filters, text)
   const addressIn = (spoken: Language) => writeAddress(view, only, spoken)
   const title = searched && pay ? text.pageTitle(label, moneyIn(language, view.currency).full(pay * rateOf(catalog.rates, view.currency))) : text.title

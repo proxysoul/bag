@@ -1,4 +1,5 @@
 import { Add } from '@/components/add'
+import { AddedSwitch } from '@/components/added-switch'
 import { Answer } from '@/components/answer'
 import { Filter } from '@/components/filters'
 import { Here } from '@/components/here'
@@ -50,8 +51,10 @@ export function App() {
           <Filters />
         </div>
 
+        <AddedSwitch />
+
         <main className="grid gap-16 lg:gap-20">
-          <div className="relative pt-10 pb-12 lg:pt-14 lg:pb-16">
+          <div className="relative pt-5 pb-12 lg:pt-7 lg:pb-16">
             <div className="absolute inset-x-[-100vmax] -top-[100rem] bottom-0 -z-10 border-b bg-hero" />
             <Answer />
           </div>

@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 import { JobField } from '@/components/job-field'
 import { IconButton } from '@/components/lively'
 import { NumberField } from '@/components/number-field'
@@ -27,20 +27,32 @@ export function AddForm({ onClose, onAdded }: Props) {
   const { catalog, currency } = useSalaries()
   const { draft, set, ready, state, send } = useNewSalary()
 
+  const [kind, setKind] = useState<string | null>(null)
+  const job = catalog.jobs.find((entry) => entry.key === draft.job)
+  const field = job?.field ?? kind
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (await send()) onAdded()
   }
 
   return (
-    <form onSubmit={submit} className="grid items-end gap-4 sm:grid-cols-2 sm:*:first:col-span-2 sm:[&>:nth-child(n+4)]:col-span-2">
-      <Cell label={text.job}>
-        <JobField
+    <form onSubmit={submit} className="grid items-end gap-4 sm:grid-cols-2 sm:[&>:nth-child(n+5)]:col-span-2">
+      <Cell label={text.field}>
+        <Pick
           className={box}
-          hint=""
-          value={catalog.jobs.find((job) => job.key === draft.job)?.label ?? ''}
-          onChange={(job) => set({ job: job?.key ?? null })}
+          name={text.field}
+          value={field}
+          any={text.anyJobField}
+          options={catalog.fields}
+          onChange={(next) => {
+            setKind(next)
+            if (job && job.field !== next) set({ job: null })
+          }}
         />
+      </Cell>
+      <Cell label={text.job}>
+        <JobField className={box} hint="" field={field} value={job?.label ?? ''} onChange={(job) => set({ job: job?.key ?? null })} />
       </Cell>
       <Cell label={text.region}>
         <Pick className={box} name={text.region} value={draft.region} options={catalog.regions} onChange={(region) => set({ region })} />

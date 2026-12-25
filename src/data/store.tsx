@@ -3,35 +3,26 @@ import { moneyIn, rounded } from '@/lib/format'
 import { useLanguage } from '@/strings/language'
 import { type Period, readAddress, type Tax, writeAddress } from './address'
 import { answerOf, converter, rateOf } from './answer'
-import { catalogOf, filtersOf } from './catalog'
+import { catalogOf, filtersOf, withAdded } from './catalog'
 import { shareBelow, yearsIn } from './stats'
-import type { Catalog, Currency, Filters, NewSalary, Salary, Wire } from './types'
+import type { AddedRow, Currency, Filters, NewSalary, Wire } from './types'
 
 export type Sent = 'saved' | 'busy' | 'failed'
 
 const TOO_MANY = 429
 
-function newSalary(catalog: Catalog, entry: NewSalary): Salary {
-  const date = new Date().toISOString().slice(0, 7)
-  return {
-    id: catalog.salaries.length,
-    person: catalog.salaries.length,
-    job: catalog.jobs.findIndex((job) => job.key === entry.job),
-    region: catalog.regions.findIndex((region) => region.key === entry.region),
-    years: entry.years,
-    amount: entry.amount,
-    date,
-    year: Number(date.slice(0, 4)),
-    latest: true,
-  }
-}
+const loadAdded = () =>
+  fetch('/api/added')
+    .then((response) => (response.ok ? (response.json() as Promise<AddedRow[]>) : null))
+    .catch(() => null)
 
 function useStore(wire: Wire, href: string) {
   const { text, prefix } = useLanguage()
   const base = catalogOf(wire, text)
-  const [added, setAdded] = useState<Salary[]>([])
-  const catalog: Catalog = { ...base, salaries: [...base.salaries, ...added] }
-  const [first] = useState(() => readAddress(href, catalog))
+  const [first] = useState(() => readAddress(href, base))
+  const [added, setAdded] = useState(wire.added)
+  const [showAdded, setShowAdded] = useState(first.added)
+  const catalog = showAdded && added ? withAdded(base, added) : base
   const [typed, setTyped] = useState(first.filters)
   const [period, setPeriod] = useState<Period>(first.period)
   const [tax, setTax] = useState<Tax>(first.tax)
@@ -48,7 +39,7 @@ function useStore(wire: Wire, href: string) {
   const yours = typedPay && typedPay.amount / rateOf(catalog.rates, typedPay.currency)
   const marked = yours ?? friend
   const isFriend = yours === null && friend !== null
-  const view = { filters, period, tax, currency }
+  const view = { filters, period, tax, currency, added: showAdded }
   const address = writeAddress({ ...view, pay: isFriend ? friend : null }, only, prefix)
   const title = answer.searched && pay ? text.pageTitle(label, money.full(pay * rate)) : text.title
 
@@ -59,15 +50,22 @@ function useStore(wire: Wire, href: string) {
 
   const change = (next: Partial<Filters>) => setTyped((now) => ({ ...now, ...next }))
 
+  async function toggleAdded(next: boolean) {
+    setShowAdded(next)
+    if (next && !added) setAdded(await loadAdded())
+  }
+
   async function add(entry: NewSalary): Promise<Sent> {
+    const before = added ?? (await loadAdded()) ?? []
     const response = await fetch('/api/salaries', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(entry),
     }).catch(() => null)
     if (!response?.ok) return response?.status === TOO_MANY ? 'busy' : 'failed'
-    setNewest(catalog.salaries.length)
-    setAdded((now) => [...now, newSalary(catalog, entry)])
+    setNewest(base.salaries.length + before.length)
+    setAdded([...before, [entry.job, entry.region, entry.years, entry.amount, new Date().toISOString().slice(0, 7)]])
+    setShowAdded(true)
     setTyped(filtersOf({ job: entry.job }, catalog))
     setTypedPay({ amount: entry.amount, currency: 'kr' })
     return 'saved'
@@ -100,6 +98,9 @@ function useStore(wire: Wire, href: string) {
     shareAddress: (withPay: boolean) => writeAddress({ ...view, pay: withPay ? yours : null }, only, text.code),
     title,
     add,
+    showAdded,
+    toggleAdded,
+    addedCount: added?.length ?? null,
     newest,
   }
 }

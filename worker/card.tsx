@@ -4,12 +4,13 @@ import bold from '@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-60
 import { readAddress } from '@/data/address'
 import { answerOf, converter, rateOf, type Spot, spotsOf } from '@/data/answer'
 import { readCard, type Shape } from '@/data/card-address'
-import { catalogOf } from '@/data/catalog'
+import { catalogOf, withAdded } from '@/data/catalog'
 import { shareBelow } from '@/data/stats'
 import { moneyIn } from '@/lib/format'
 import { LOGO } from '@/lib/logo'
 import { splitPath, strings } from '@/strings'
-import { readSalaries } from './salaries'
+import { added } from './added'
+import { salaries } from './salaries'
 
 const SIZES: Record<Shape, { width: number; height: number; pad: number; column: number; bars: { width: number; height: number; gap: number; text: number } }> =
   {
@@ -46,8 +47,9 @@ export async function card(request: Request, env: Env, context: ExecutionContext
   const url = new URL(request.url)
   const { shape, address } = readCard(url)
   const text = strings[splitPath(address.split('?')[0]).language ?? 'sv']
-  const catalog = catalogOf(await readSalaries(env.DB), text)
-  const { filters, period, tax, currency, pay: mine } = readAddress(address, catalog)
+  const base = catalogOf(await salaries.read(env.DB), text)
+  const { filters, period, tax, currency, added: showAdded, pay: mine } = readAddress(address, base)
+  const catalog = showAdded ? withAdded(base, await added.read(env.DB)) : base
   const answer = answerOf(catalog, filters, text)
   const { convert } = converter(period, tax, rateOf(catalog.rates, currency))
   const money = moneyIn(text.code, currency)

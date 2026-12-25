@@ -5,7 +5,7 @@ import { type Catalog, type Choice, type Currency, type Filters, type Job, LEAST
 
 export type Period = 'month' | 'year'
 export type Tax = 'before' | 'after'
-export type View = { filters: Filters; period: Period; tax: Tax; currency: Currency; pay: number | null }
+export type View = { filters: Filters; period: Period; tax: Tax; currency: Currency; added: boolean; pay: number | null }
 
 export const CURRENCIES: Currency[] = ['kr', 'eur', 'usd']
 
@@ -29,11 +29,12 @@ export function readAddress(href: string, catalog: Catalog): View {
     period: asked.get('per') === 'year' ? 'year' : 'month',
     tax: asked.get('tax') === 'after' ? 'after' : 'before',
     currency: CURRENCIES.find((currency) => currency === asked.get('cur')) ?? 'kr',
+    added: asked.get('added') === '1',
     pay: pay >= LEAST_PAY && pay <= MOST_PAY ? pay : null,
   }
 }
 
-export function writeAddress({ filters, period, tax, currency, pay }: View, only: Job | null, language: Language | null) {
+export function writeAddress({ filters, period, tax, currency, added, pay }: View, only: Job | null, language: Language | null) {
   const topic = only ? { job: only.key } : filters.field && !filters.query ? { field: filters.field } : null
   const asked = new URLSearchParams()
   if (!only && filters.query.trim()) asked.set('q', filters.query.trim())
@@ -44,6 +45,7 @@ export function writeAddress({ filters, period, tax, currency, pay }: View, only
   if (period === 'year') asked.set('per', period)
   if (tax === 'after') asked.set('tax', tax)
   if (currency !== 'kr') asked.set('cur', currency)
+  if (added) asked.set('added', '1')
   if (pay) asked.set('pay', String(Math.round(pay)))
   const query = asked.toString()
   return joinPath(language, pathOf(topic)) + (query && `?${query}`)

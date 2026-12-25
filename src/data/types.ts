@@ -28,6 +28,8 @@ export type Rates = { eur: number; usd: number }
 
 type Source = { name: string; url: string }
 
+export type AddedRow = [job: string, region: string | null, years: number | null, amount: number, month: string]
+
 export type Wire = {
   jobs: (Choice & { english: string | null; field: string })[]
   fields: Choice[]
@@ -36,9 +38,10 @@ export type Wire = {
   official: [job: number, year: number, p10: number | null, lower: number | null, middle: number, upper: number | null, p90: number | null][]
   source: Source | null
   rates: Rates
+  added: AddedRow[] | null
 }
 
-export type Catalog = Omit<Wire, 'rows' | 'official' | 'jobs'> & { jobs: Job[]; salaries: Salary[]; official: Official[] }
+export type Catalog = Omit<Wire, 'rows' | 'official' | 'jobs' | 'added'> & { jobs: Job[]; salaries: Salary[]; official: Official[] }
 
 export const ALL_JOBS = -1
 
@@ -52,6 +55,8 @@ export type Filters = {
 }
 
 export type NewSalary = { job: string; region: string; years: number; amount: number }
+
+export const OTHER_JOB = 'annat-'
 
 export const LEAST_PAY = 1_000
 export const MOST_PAY = 999_999

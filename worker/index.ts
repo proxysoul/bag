@@ -1,3 +1,4 @@
+import { addedRows } from './added'
 import { card } from './card'
 import { isTooMany } from './limit'
 import { llms } from './llms'
@@ -17,6 +18,7 @@ export default {
       if (await isTooMany(request, env.ADD_LIMIT, 'salary')) return new Response(null, { status: TOO_MANY })
       return saveSalary(env.DB, await request.json().catch(() => null))
     }
+    if (route === 'GET /api/added') return addedRows(request, env.DB)
     if (route === 'POST /api/ratings') {
       if (await isTooMany(request, env.ADD_LIMIT, 'rating')) return new Response(null, { status: TOO_MANY })
       return saveRating(env, await request.json().catch(() => null))

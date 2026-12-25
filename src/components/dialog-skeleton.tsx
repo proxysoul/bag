@@ -14,7 +14,8 @@ export const AddSkeleton = () => (
   <div className={cn(card, 'gap-6 p-6 max-sm:top-4 max-sm:translate-y-0 sm:max-w-lg')}>
     <Skeleton className="h-4.5 w-32" />
     <div className="grid gap-4 sm:grid-cols-2">
-      <CellSkeleton className="sm:col-span-2" />
+      <CellSkeleton />
+      <CellSkeleton />
       <CellSkeleton />
       <CellSkeleton />
       <CellSkeleton className="sm:col-span-2" />
