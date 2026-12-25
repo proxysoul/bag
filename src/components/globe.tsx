@@ -1,7 +1,7 @@
-import { useEffect, useEffectEvent, useRef, type CSSProperties, type PointerEvent } from 'react'
 import createGlobe, { type COBEOptions } from 'cobe'
 import { AnimatePresence } from 'motion/react'
 import * as motion from 'motion/react-m'
+import { type CSSProperties, type PointerEvent, useEffect, useEffectEvent, useRef } from 'react'
 import { Flag } from '@/components/flag'
 import { settle } from '@/lib/motion'
 import { useDark } from '@/lib/use-dark'
@@ -82,20 +82,28 @@ export default function Globe({ countries }: { countries: Viewers['countries'] }
       onPointerCancel={() => (held.current = null)}
     >
       <canvas ref={canvas} className="size-full" />
-        <AnimatePresence>
-          {seen.toReversed().map(({ code, visits }) => (
-            <div
-              key={code}
-              className="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300"
-              style={{ positionAnchor: `--cobe-${code}`, top: 'anchor(center)', left: 'anchor(center)', opacity: `var(--cobe-visible-${code}, 0)` } as CSSProperties}
+      <AnimatePresence>
+        {seen.toReversed().map(({ code, visits }) => (
+          <div
+            key={code}
+            className="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300"
+            style={
+              { positionAnchor: `--cobe-${code}`, top: 'anchor(center)', left: 'anchor(center)', opacity: `var(--cobe-visible-${code}, 0)` } as CSSProperties
+            }
+          >
+            <span className="absolute inset-0 animate-ping rounded-full bg-chart opacity-50 [animation-duration:2.4s]" />
+            <motion.span
+              key={visits}
+              className="relative block size-5 rounded-full border-2 border-background shadow-sm"
+              initial={{ scale: 1.7 }}
+              animate={{ scale: 1 }}
+              transition={settle}
             >
-              <span className="absolute inset-0 animate-ping rounded-full bg-chart opacity-50 [animation-duration:2.4s]" />
-              <motion.span key={visits} className="relative block size-5 rounded-full border-2 border-background shadow-sm" initial={{ scale: 1.7 }} animate={{ scale: 1 }} transition={settle}>
-                <Flag code={code} className="size-full" />
-              </motion.span>
-            </div>
-          ))}
-        </AnimatePresence>
+              <Flag code={code} className="size-full" />
+            </motion.span>
+          </div>
+        ))}
+      </AnimatePresence>
     </div>
   )
 }

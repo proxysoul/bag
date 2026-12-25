@@ -1,5 +1,6 @@
 import { card } from './card'
 import { isTooMany } from './limit'
+import { llms } from './llms'
 import { page } from './page'
 import { saveRating } from './ratings'
 import { saveSalary } from './salaries'
@@ -10,7 +11,7 @@ const TOO_MANY = 429
 
 export default {
   async fetch(request, env, context) {
-    const { pathname } = new URL(request.url)
+    const { pathname, origin } = new URL(request.url)
     const route = `${request.method} ${pathname}`
     if (route === 'POST /api/salaries') {
       if (await isTooMany(request, env.ADD_LIMIT, 'salary')) return new Response(null, { status: TOO_MANY })
@@ -22,6 +23,7 @@ export default {
     }
     if (route === 'GET /api/live' && request.headers.get('upgrade') === 'websocket') return env.ROOM.getByName('everyone').fetch(request)
     if (pathname.startsWith('/api/')) return new Response(null, { status: 404 })
+    if (pathname === '/llms.txt') return llms(origin)
     if (pathname.startsWith('/og/')) return card(request, env, context)
     if (/^(\/(sv|en))?(\/|\/(job|work)\/[^/]+)?$/.test(pathname)) return page(request, env)
     return new Response(null, { status: 404 })

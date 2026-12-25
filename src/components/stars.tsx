@@ -1,5 +1,5 @@
-import * as motion from 'motion/react-m'
 import { Star } from 'lucide-react'
+import * as motion from 'motion/react-m'
 import { BEST, SCORES } from '@/data/rating'
 import { settle } from '@/lib/motion'
 
@@ -15,7 +15,12 @@ export function Stars({ score, size = 18 }: { score: number; size?: number }) {
   return (
     <span className="relative inline-block">
       <Row size={size} />
-      <motion.span className="absolute inset-y-0 left-0 overflow-hidden" initial={{ width: 0 }} animate={{ width: `${(score / BEST) * 100}%` }} transition={settle}>
+      <motion.span
+        className="absolute inset-y-0 left-0 overflow-hidden"
+        initial={{ width: 0 }}
+        animate={{ width: `${(score / BEST) * 100}%` }}
+        transition={settle}
+      >
         <Row filled size={size} />
       </motion.span>
     </span>

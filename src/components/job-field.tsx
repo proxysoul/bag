@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { Command as CommandPrimitive } from 'cmdk'
+import { useState } from 'react'
 import { Command, CommandEmpty, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { plain, rankOf } from '@/data/search'
@@ -48,7 +48,12 @@ export function JobField({ value, hint, className, side = 'bottom', autoFocus, o
 
   return (
     <Popover open={query !== ''}>
-      <Command shouldFilter={false} value={active} onValueChange={setMarked} className="h-auto w-full overflow-visible rounded-none bg-transparent text-inherit">
+      <Command
+        shouldFilter={false}
+        value={active}
+        onValueChange={setMarked}
+        className="h-auto w-full overflow-visible rounded-none bg-transparent text-inherit"
+      >
         <PopoverAnchor asChild>
           <CommandPrimitive.Input
             autoFocus={autoFocus}

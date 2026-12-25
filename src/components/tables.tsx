@@ -1,13 +1,13 @@
-import { useRef, useState, type ReactNode } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import * as motion from 'motion/react-m'
 import { ArrowDown } from 'lucide-react'
-import { settle } from '@/lib/motion'
+import * as motion from 'motion/react-m'
+import { type ReactNode, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { JobRow } from '@/data/answer'
 import { useSalaries } from '@/data/store'
 import type { Job, Salary } from '@/data/types'
 import { amount, day } from '@/lib/format'
+import { settle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { useText } from '@/strings/language'
 
@@ -62,7 +62,12 @@ function IndexTable<T>({ columns, rows, grid, first, idOf, marked, onOpen }: Tab
               setOrder({ key, down: order?.key === key ? !order.down : false })
               box.current?.scrollTo({ top: 0 })
             }}
-            className={cn('flex h-10 items-center gap-1 transition-colors hover:text-foreground', right && 'flex-row-reverse', wide && 'max-md:hidden', order?.key === key && 'text-foreground')}
+            className={cn(
+              'flex h-10 items-center gap-1 transition-colors hover:text-foreground',
+              right && 'flex-row-reverse',
+              wide && 'max-md:hidden',
+              order?.key === key && 'text-foreground',
+            )}
           >
             {label}
             <ArrowDown size={12} className={cn('transition duration-300', order?.key !== key && 'opacity-0', !order?.down && 'rotate-180')} />
@@ -74,10 +79,19 @@ function IndexTable<T>({ columns, rows, grid, first, idOf, marked, onOpen }: Tab
           {virtual.getVirtualItems().map(({ key, index, start }) => {
             const row = sorted[index]
             return (
-              <li key={key} className="absolute inset-x-0 top-0 border-b transition-transform duration-500 ease-out-strong" style={{ height: ROW, transform: `translateY(${start}px)` }}>
+              <li
+                key={key}
+                className="absolute inset-x-0 top-0 border-b transition-transform duration-500 ease-out-strong"
+                style={{ height: ROW, transform: `translateY(${start}px)` }}
+              >
                 <Row
                   onClick={onOpen && (() => onOpen(row))}
-                  className={cn(grid, 'h-full w-full items-center pr-3 text-left text-sm', onOpen && 'transition-colors hover:bg-accent/60', marked?.(row) && 'text-mark')}
+                  className={cn(
+                    grid,
+                    'h-full w-full items-center pr-3 text-left text-sm',
+                    onOpen && 'transition-colors hover:bg-accent/60',
+                    marked?.(row) && 'text-mark',
+                  )}
                 >
                   {columns.map(({ key: name, right, wide, cell }) => (
                     <span key={name} className={cn('block min-w-0', right && 'text-right tabular-nums', wide && 'max-md:hidden')}>
@@ -139,7 +153,10 @@ export function Tables() {
             key={key}
             variant="ghost"
             onClick={() => setView(key)}
-            className={cn('relative h-12 rounded-none px-0 text-base font-medium hover:bg-transparent dark:hover:bg-transparent', view !== key && 'text-muted-foreground')}
+            className={cn(
+              'relative h-12 rounded-none px-0 text-base font-medium hover:bg-transparent dark:hover:bg-transparent',
+              view !== key && 'text-muted-foreground',
+            )}
           >
             {label}
             <span className="font-normal text-muted-foreground tabular-nums">{count}</span>
@@ -161,7 +178,9 @@ export function Tables() {
               key: 'job',
               label: text.job,
               sort: (a, b) => names(a.job.label, b.job.label),
-              cell: ({ job, summary }) => <Name job={job} below={[job.other, summary.count > 0 && text.peopleCount(summary.count)].filter(Boolean).join(' · ')} />,
+              cell: ({ job, summary }) => (
+                <Name job={job} below={[job.other, summary.count > 0 && text.peopleCount(summary.count)].filter(Boolean).join(' · ')} />
+              ),
             },
             {
               key: 'field',
@@ -170,7 +189,14 @@ export function Tables() {
               sort: (a, b) => names(fieldOf(a.job.field), fieldOf(b.job.field)),
               cell: ({ job }) => <span className={quiet}>{fieldOf(job.field)}</span>,
             },
-            { key: 'count', label: text.people, wide: true, right: true, sort: (a, b) => a.summary.count - b.summary.count, cell: ({ summary }) => summary.count || '' },
+            {
+              key: 'count',
+              label: text.people,
+              wide: true,
+              right: true,
+              sort: (a, b) => a.summary.count - b.summary.count,
+              cell: ({ summary }) => summary.count || '',
+            },
             {
               key: 'middle',
               label: text.normal,
@@ -179,7 +205,10 @@ export function Tables() {
               cell: ({ summary, official }) => (
                 <span className="flex items-center justify-end gap-4">
                   <span className="h-2 flex-1 max-md:hidden">
-                    <span className="block h-full origin-left rounded-full bg-chart-soft transition-transform duration-500 ease-out-strong" style={{ transform: `scaleX(${summary.middle / most})` }} />
+                    <span
+                      className="block h-full origin-left rounded-full bg-chart-soft transition-transform duration-500 ease-out-strong"
+                      style={{ transform: `scaleX(${summary.middle / most})` }}
+                    />
                   </span>
                   {summary.count > 0 ? (
                     <span className="w-16 text-right text-[0.9375rem] font-medium">{amount(convert(summary.middle))}</span>
@@ -217,10 +246,29 @@ export function Tables() {
               sort: (a, b) => names(jobOf(a).label, jobOf(b).label),
               cell: (salary) => <Name job={jobOf(salary)} below={`${regionOf(salary)} · ${yearsOf(salary)} · ${day(salary.date, text.code)}`} />,
             },
-            { key: 'region', label: text.region, wide: true, sort: (a, b) => names(regionOf(a), regionOf(b)), cell: (salary) => <span className={quiet}>{regionOf(salary)}</span> },
+            {
+              key: 'region',
+              label: text.region,
+              wide: true,
+              sort: (a, b) => names(regionOf(a), regionOf(b)),
+              cell: (salary) => <span className={quiet}>{regionOf(salary)}</span>,
+            },
             { key: 'years', label: text.years, wide: true, right: true, sort: (a, b) => (a.years ?? -1) - (b.years ?? -1), cell: yearsOf },
-            { key: 'date', label: text.date, wide: true, right: true, sort: (a, b) => a.date.localeCompare(b.date) || a.id - b.id, cell: (salary) => day(salary.date, text.code) },
-            { key: 'pay', label: text.pay, right: true, sort: (a, b) => a.amount - b.amount, cell: (salary) => <span className="text-[0.9375rem] font-medium">{amount(convert(salary.amount))}</span> },
+            {
+              key: 'date',
+              label: text.date,
+              wide: true,
+              right: true,
+              sort: (a, b) => a.date.localeCompare(b.date) || a.id - b.id,
+              cell: (salary) => day(salary.date, text.code),
+            },
+            {
+              key: 'pay',
+              label: text.pay,
+              right: true,
+              sort: (a, b) => a.amount - b.amount,
+              cell: (salary) => <span className="text-[0.9375rem] font-medium">{amount(convert(salary.amount))}</span>,
+            },
           ]}
         />
       )}

@@ -1,11 +1,9 @@
-import { useRef, type ComponentProps, type ForwardRefExoticComponent, type RefAttributes } from 'react'
+import { type ComponentProps, useRef } from 'react'
+import type { AnimatedIcon, IconHandle } from '@/components/ui/animated-icon'
 import { Button } from '@/components/ui/button'
 
-type Handle = { startAnimation: () => void; stopAnimation: () => void }
-export type AnimatedIcon = ForwardRefExoticComponent<{ size?: number; className?: string } & RefAttributes<Handle>>
-
 export function useLively() {
-  const ref = useRef<Handle>(null)
+  const ref = useRef<IconHandle>(null)
   const play = {
     onPointerEnter: () => ref.current?.startAnimation(),
     onPointerLeave: () => ref.current?.stopAnimation(),

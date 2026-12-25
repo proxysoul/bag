@@ -23,10 +23,7 @@ export class Room extends DurableObject<Env> {
   override async fetch(request: Request) {
     if (request.headers.get('upgrade') !== 'websocket') return this.rated()
     if (!new URL(request.url).searchParams.has('again'))
-      this.ctx.storage.sql.exec(
-        'INSERT INTO visits VALUES (?, 1) ON CONFLICT (code) DO UPDATE SET visits = visits + 1',
-        countryOf(request),
-      )
+      this.ctx.storage.sql.exec('INSERT INTO visits VALUES (?, 1) ON CONFLICT (code) DO UPDATE SET visits = visits + 1', countryOf(request))
     const { 0: client, 1: server } = new WebSocketPair()
     this.ctx.acceptWebSocket(server)
     this.tell()

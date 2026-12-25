@@ -1,9 +1,9 @@
+import { Pick } from '@/components/pick'
+import type { AnimatedIcon } from '@/components/ui/animated-icon'
 import { BriefcaseBusinessIcon } from '@/components/ui/briefcase-business'
 import { CalendarDaysIcon } from '@/components/ui/calendar-days'
 import { HistoryIcon } from '@/components/ui/history'
 import { MapPinIcon } from '@/components/ui/map-pin'
-import { Pick } from '@/components/pick'
-import type { AnimatedIcon } from '@/components/lively'
 import { BANDS } from '@/data/stats'
 import { useSalaries } from '@/data/store'
 import type { Band } from '@/data/types'
@@ -26,7 +26,9 @@ export function Filter({ name, icon, className }: { name: FilterName; icon?: boo
   if (name === 'field')
     return <Pick {...shared} name={text.field} value={filters.field} any={text.anyField} options={catalog.fields} onChange={(field) => change({ field })} />
   if (name === 'region')
-    return <Pick {...shared} name={text.region} value={filters.region} any={text.anyRegion} options={catalog.regions} onChange={(region) => change({ region })} />
+    return (
+      <Pick {...shared} name={text.region} value={filters.region} any={text.anyRegion} options={catalog.regions} onChange={(region) => change({ region })} />
+    )
   if (name === 'band')
     return (
       <Pick

@@ -2,8 +2,8 @@ import { taxOf } from '@/lib/tax'
 import type { Strings } from '@/strings'
 import type { Period, Tax } from './address'
 import { officialOf } from './catalog'
-import { matchOf, pick, type Match } from './search'
-import { byBand, byYear, ENOUGH, ENOUGH_FOR_YEAR, inYear, lineUp, summarize, yearsIn, type Summary } from './stats'
+import { type Match, matchOf, pick } from './search'
+import { byBand, byYear, ENOUGH, ENOUGH_FOR_YEAR, inYear, lineUp, type Summary, summarize, yearsIn } from './stats'
 import type { Catalog, Filters, Job, Official, Salary } from './types'
 
 const MONTHS = 12

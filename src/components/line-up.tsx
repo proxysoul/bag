@@ -1,9 +1,9 @@
+import { UserRound } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import * as motion from 'motion/react-m'
-import { UserRound } from 'lucide-react'
 import { Rolling } from '@/components/rolling'
 import { ShareButton } from '@/components/share'
-import { spotsOf, type Spot } from '@/data/answer'
+import { type Spot, spotsOf } from '@/data/answer'
 import { useSalaries } from '@/data/store'
 import { amount, thousands } from '@/lib/format'
 import { settle } from '@/lib/motion'
@@ -38,7 +38,10 @@ export function LineUp() {
             >
               <div className="absolute inset-x-0 top-14 bottom-0">
                 <motion.div
-                  className={cn('absolute inset-0 origin-bottom rounded-t-md transition-colors duration-500', spot.mine ? 'bg-mark' : !written ? 'official' : spot.middle ? 'bg-chart' : 'bg-chart-soft')}
+                  className={cn(
+                    'absolute inset-0 origin-bottom rounded-t-md transition-colors duration-500',
+                    spot.mine ? 'bg-mark' : !written ? 'official' : spot.middle ? 'bg-chart' : 'bg-chart-soft',
+                  )}
                   initial={{ scaleY: 0 }}
                   animate={{ scaleY: spot.pay / most }}
                   transition={{ ...settle, delay: index * 0.04 }}

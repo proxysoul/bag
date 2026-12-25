@@ -23,7 +23,7 @@ export type Official = {
   line: number[]
 }
 
-export type Source = { name: string; url: string }
+type Source = { name: string; url: string }
 
 export type Wire = {
   jobs: (Choice & { english: string | null; field: string })[]

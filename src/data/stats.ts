@@ -11,8 +11,7 @@ export const BANDS: { key: Band; from: number }[] = [
 export const ENOUGH = 5
 export const ENOUGH_FOR_YEAR = 10
 
-export const bandOf = (years: number | null) =>
-  years === null ? undefined : BANDS.findLast((band) => years >= band.from)
+export const bandOf = (years: number | null) => (years === null ? undefined : BANDS.findLast((band) => years >= band.from))
 
 export type Summary = {
   count: number
@@ -51,18 +50,22 @@ export function shareBelow(salaries: Salary[], amount: number) {
   return Math.round((below / salaries.length) * 100)
 }
 
-export const inYear = (salaries: Salary[], year: number | null) =>
-  salaries.filter((salary) => (year ? salary.year === year : salary.latest))
+export const inYear = (salaries: Salary[], year: number | null) => salaries.filter((salary) => (year ? salary.year === year : salary.latest))
 
 const group = (key: string, label: string, salaries: Salary[]): Group => ({ key, label, salaries, ...summarize(salaries) })
 
 export const byBand = (salaries: Salary[], labels: Record<Band, string>) =>
-  BANDS.map((band) => group(band.key, labels[band.key], salaries.filter((salary) => bandOf(salary.years) === band)))
+  BANDS.map((band) =>
+    group(
+      band.key,
+      labels[band.key],
+      salaries.filter((salary) => bandOf(salary.years) === band),
+    ),
+  )
 
 export const yearsIn = (salaries: Salary[]) => [...new Set(salaries.map((salary) => salary.year))].sort((a, b) => a - b)
 
-export const byYear = (salaries: Salary[], years: number[]) =>
-  years.map((year) => group(String(year), String(year), inYear(salaries, year)))
+export const byYear = (salaries: Salary[], years: number[]) => years.map((year) => group(String(year), String(year), inYear(salaries, year)))
 
 const LINE = 10
 

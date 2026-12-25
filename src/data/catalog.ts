@@ -1,7 +1,7 @@
 import type { Strings } from '@/strings'
 import { ALL_JOBS, type Catalog, type Choice, type Filters, type Wire } from './types'
 
-export const EVERYTHING: Filters = { query: '', job: null, field: null, region: null, band: null, year: null }
+const EVERYTHING: Filters = { query: '', job: null, field: null, region: null, band: null, year: null }
 
 const named = (choices: Choice[], names: Record<string, string | undefined>) => choices.map(({ key, label }) => ({ key, label: names[key] ?? label }))
 

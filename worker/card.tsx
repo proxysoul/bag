@@ -2,7 +2,7 @@ import { ImageResponse } from '@cf-wasm/og/workerd'
 import regular from '@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-400-normal.woff?inline'
 import bold from '@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-600-normal.woff?inline'
 import { readAddress } from '@/data/address'
-import { answerOf, converter, spotsOf, type Spot } from '@/data/answer'
+import { answerOf, converter, type Spot, spotsOf } from '@/data/answer'
 import { readCard, type Shape } from '@/data/card-address'
 import { catalogOf } from '@/data/catalog'
 import { shareBelow } from '@/data/stats'
@@ -11,10 +11,11 @@ import { LOGO } from '@/lib/logo'
 import { splitPath, strings } from '@/strings'
 import { readSalaries } from './salaries'
 
-const SIZES: Record<Shape, { width: number; height: number; pad: number; column: number; bars: { width: number; height: number; gap: number; text: number } }> = {
-  wide: { width: 1200, height: 630, pad: 60, column: 530, bars: { width: 520, height: 330, gap: 6, text: 17 } },
-  tall: { width: 1080, height: 1350, pad: 72, column: 936, bars: { width: 936, height: 520, gap: 10, text: 23 } },
-}
+const SIZES: Record<Shape, { width: number; height: number; pad: number; column: number; bars: { width: number; height: number; gap: number; text: number } }> =
+  {
+    wide: { width: 1200, height: 630, pad: 60, column: 530, bars: { width: 520, height: 330, gap: 6, text: 17 } },
+    tall: { width: 1080, height: 1350, pad: 72, column: 936, bars: { width: 936, height: 520, gap: 10, text: 23 } },
+  }
 const HEAD = 1.25
 const INK = '#17191c'
 const QUIET = '#5a6066'
@@ -26,7 +27,7 @@ const GREY = '#a9b0b8'
 const fontOf = async (source: string) => (await fetch(source)).arrayBuffer()
 
 const Logo = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox={LOGO.box} fill="none">
+  <svg aria-hidden="true" width={size} height={size} viewBox={LOGO.box} fill="none">
     <path d={LOGO.handle} stroke={LOGO.yellow} strokeWidth={LOGO.strap} />
     <path d={LOGO.body} fill={LOGO.blue} />
     <path d={LOGO.band} fill={LOGO.yellow} />
@@ -35,14 +36,15 @@ const Logo = ({ size }: { size: number }) => (
 )
 
 const Person = ({ size, fill }: { size: number; fill: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill}>
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill={fill}>
     <circle cx={12} cy={8} r={5.5} />
     <path d="M2 24a10 10 0 0 1 20 0z" />
   </svg>
 )
 
 export async function card(request: Request, env: Env, context: ExecutionContext) {
-  const { shape, address } = readCard(new URL(request.url))
+  const url = new URL(request.url)
+  const { shape, address } = readCard(url)
   const text = strings[splitPath(address.split('?')[0]).language ?? 'sv']
   const catalog = catalogOf(await readSalaries(env.DB), text)
   const { filters, period, tax, pay: mine } = readAddress(address, catalog)
@@ -80,10 +82,19 @@ export async function card(request: Request, env: Env, context: ExecutionContext
           <Logo size={68} />
           {text.name}
         </div>
-        <span style={{ fontSize: 28, color: QUIET }}>pay.example.com</span>
+        <span style={{ fontSize: 28, color: QUIET }}>{url.host}</span>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: tall ? 'column' : 'row', alignItems: tall ? 'flex-start' : 'flex-end', justifyContent: 'space-between', gap: tall ? 56 : 0, width: '100%' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: tall ? 'column' : 'row',
+          alignItems: tall ? 'flex-start' : 'flex-end',
+          justifyContent: 'space-between',
+          gap: tall ? 56 : 0,
+          width: '100%',
+        }}
+      >
         <div style={{ display: 'flex', flexDirection: 'column', width: column }}>
           <span style={{ fontSize: tall ? 64 : 46, fontWeight: 600, letterSpacing: -1.5, lineHeight: 1.1 }}>{heading}</span>
           <div style={{ display: 'flex', flexDirection: mine && !tall ? 'column' : 'row', gap: tall ? 72 : 14, marginTop: tall ? 44 : 26 }}>
@@ -104,9 +115,13 @@ export async function card(request: Request, env: Env, context: ExecutionContext
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: bars.gap, width: bars.width, height: bars.height, borderBottom: `2px solid ${GREY}` }}>
           {spots.map((spot) => (
             <div key={spot.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: each, color: spot.mine ? MARK : INK }}>
-              <span style={{ fontSize: bars.text, fontWeight: 600 }}>{tall && period === 'month' ? amount(convert(spot.pay)) : thousands(convert(spot.pay))}</span>
+              <span style={{ fontSize: bars.text, fontWeight: 600 }}>
+                {tall && period === 'month' ? amount(convert(spot.pay)) : thousands(convert(spot.pay))}
+              </span>
               <Person size={bars.text * HEAD} fill={spot.mine ? MARK : INK} />
-              <div style={{ marginTop: 3, width: each, height: (spot.pay / most) * (bars.height - room), background: fillOf(spot), borderRadius: '8px 8px 0 0' }} />
+              <div
+                style={{ marginTop: 3, width: each, height: (spot.pay / most) * (bars.height - room), background: fillOf(spot), borderRadius: '8px 8px 0 0' }}
+              />
             </div>
           ))}
         </div>

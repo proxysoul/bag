@@ -1,8 +1,8 @@
-import { fromSubmission, jobKey, monthlySek, toSql, type SqlRow } from '../db/rows.ts'
-import { FIELDS, REGIONS, submissionSchema, type Field, type OfficialPay, type Region, type Salary } from '../db/schema.ts'
+import { fromSubmission, jobKey, monthlySek, type SqlRow, toSql } from '../db/rows.ts'
+import { FIELDS, type Field, type OfficialPay, REGIONS, type Region, type Salary, submissionSchema } from '../db/schema.ts'
 import { ALL_JOBS, LEAST_PAY, MOST_PAY, MOST_YEARS, type NewSalary, type Wire } from '../src/data/types.ts'
 
-type Now = Pick<Salary, 'id' | 'posted_month' | 'monthly_sek' | 'job_key' | 'job_title' | 'job_title_en' | 'field' | 'region' | 'years_experience'>
+type Now = { monthly_sek: number } & Pick<Salary, 'id' | 'posted_month' | 'job_key' | 'job_title' | 'job_title_en' | 'field' | 'region' | 'years_experience'>
 type Past = Pick<Salary, 'amount' | 'currency' | 'period'> & {
   salary_id: string
   year: number | null
@@ -29,7 +29,9 @@ async function loadSalaries(db: D1Database): Promise<Wire> {
     db.prepare(
       'SELECT id, posted_month, monthly_sek, job_key, job_title, job_title_en, field, region, years_experience FROM salaries WHERE monthly_sek IS NOT NULL ORDER BY posted_month, id',
     ),
-    db.prepare('SELECT salary_id, year, years_experience, amount, currency, period, job_title FROM salary_history WHERE year IS NOT NULL ORDER BY salary_id, step'),
+    db.prepare(
+      'SELECT salary_id, year, years_experience, amount, currency, period, job_title FROM salary_history WHERE year IS NOT NULL ORDER BY salary_id, step',
+    ),
     db.prepare('SELECT * FROM official_pay WHERE year >= ? ORDER BY job_title, year').bind(SAME_METHOD_SINCE),
   ])
   const now = stored.results as Now[]
@@ -53,10 +55,15 @@ async function loadSalaries(db: D1Database): Promise<Wire> {
     const earlier = (past.get(row.id) ?? []).flatMap((entry): Wire['rows'] => {
       const amount = monthlySek(entry)
       if (!amount || !entry.year || entry.year >= year) return []
-      const job = entry.job_title ? jobAt(jobKey(entry.job_title), entry.job_title, null, row.field) : jobAt(row.job_key, row.job_title, row.job_title_en, row.field)
+      const job = entry.job_title
+        ? jobAt(jobKey(entry.job_title), entry.job_title, null, row.field)
+        : jobAt(row.job_key, row.job_title, row.job_title_en, row.field)
       return [[person, job, region, entry.years_experience, amount, String(entry.year), 0]]
     })
-    return [...earlier, [person, jobAt(row.job_key, row.job_title, row.job_title_en, row.field), region, row.years_experience, row.monthly_sek!, row.posted_month, 1]]
+    return [
+      ...earlier,
+      [person, jobAt(row.job_key, row.job_title, row.job_title_en, row.field), region, row.years_experience, row.monthly_sek, row.posted_month, 1],
+    ]
   })
 
   const pay = scb.results as OfficialPay[]

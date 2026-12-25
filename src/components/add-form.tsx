@@ -1,16 +1,17 @@
 import type { FormEvent, ReactNode } from 'react'
-import { CheckIcon } from '@/components/ui/check'
-import { XIcon } from '@/components/ui/x'
-import { IconButton } from '@/components/lively'
 import { JobField } from '@/components/job-field'
+import { IconButton } from '@/components/lively'
 import { NumberField } from '@/components/number-field'
 import { Pick } from '@/components/pick'
+import { CheckIcon } from '@/components/ui/check'
+import { XIcon } from '@/components/ui/x'
 import { useSalaries } from '@/data/store'
 import { MOST_PAY, MOST_YEARS } from '@/data/types'
 import { useNewSalary } from '@/data/use-new-salary'
 import { useText } from '@/strings/language'
 
-const box = 'h-11 w-full rounded-md border bg-card px-3 text-base transition-colors focus:border-foreground focus-visible:border-foreground data-[size=default]:h-11 md:text-sm dark:bg-card dark:hover:bg-card'
+const box =
+  'h-11 w-full rounded-md border bg-card px-3 text-base transition-colors focus:border-foreground focus-visible:border-foreground data-[size=default]:h-11 md:text-sm dark:bg-card dark:hover:bg-card'
 
 const Cell = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="grid min-w-0 gap-1.5">

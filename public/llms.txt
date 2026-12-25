@@ -1,9 +1,0 @@
-# bag
-
-> What people earn in Sweden, by job, place and years at work. Pay is a month before tax in Swedish kronor.
-
-People write their own pay, without names. Official numbers from SCB stand beside them.
-
-- [All jobs](https://pay.example.com/): normal pay, the spread, and a table of every job
-- One job: https://pay.example.com/job/{job}, for example https://pay.example.com/job/sjukskoterska
-- One kind of work: https://pay.example.com/work/{kind}, for example https://pay.example.com/work/healthcare

@@ -1,10 +1,10 @@
+import { render } from 'app-html'
 import { readAddress, writeAddress } from '@/data/address'
 import { answerOf } from '@/data/answer'
 import { cardOf } from '@/data/card-address'
 import { catalogOf, topicOf } from '@/data/catalog'
 import { kronor } from '@/lib/format'
-import { splitPath, strings, type Language } from '@/strings'
-import { render } from 'app-html'
+import { type Language, splitPath, strings } from '@/strings'
 import { readSalaries } from './salaries'
 
 export async function page(request: Request, env: Env) {
@@ -48,7 +48,8 @@ export async function page(request: Request, env: Env) {
     .on('head', {
       element: (element) => {
         for (const [property, content] of Object.entries(tags)) element.append(tag('property', property, content), { html: true })
-        for (const other of ['sv', 'en'] as const) element.append(`<link rel="alternate" hreflang="${other}" href="${safe(origin + addressIn(other))}" />`, { html: true })
+        for (const other of ['sv', 'en'] as const)
+          element.append(`<link rel="alternate" hreflang="${other}" href="${safe(origin + addressIn(other))}" />`, { html: true })
         element.append(tag('name', 'description', text.pageLine), { html: true })
         element.append(tag('name', 'twitter:card', 'summary_large_image'), { html: true })
       },

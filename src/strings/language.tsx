@@ -1,5 +1,5 @@
-import { createContext, use, useState, type ReactNode } from 'react'
-import { strings, type Language } from '.'
+import { createContext, type ReactNode, use, useState } from 'react'
+import { type Language, strings } from '.'
 
 function useChoice(first: Language, inAddress: boolean) {
   const [language, setLanguage] = useState(first)

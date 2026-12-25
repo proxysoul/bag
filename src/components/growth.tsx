@@ -5,7 +5,7 @@ import { Rolling } from './rolling'
 
 const MOST = 6
 
-export type Bar = { key: string; label: string; people: number | null; official?: number | null }
+type Bar = { key: string; label: string; people: number | null; official?: number | null }
 
 type Props = { title: string; bars: Bar[]; show: (value: number) => string }
 
@@ -41,7 +41,12 @@ function Column({ value, share, index, show, className }: ColumnProps) {
   const transition = { ...settle, delay: index * 0.05 }
   return (
     <div className="@container relative mt-7 min-w-0 flex-1">
-      <motion.div className={cn('absolute inset-0 origin-bottom rounded-t-md', className)} initial={{ scaleY: 0 }} animate={{ scaleY: share }} transition={transition} />
+      <motion.div
+        className={cn('absolute inset-0 origin-bottom rounded-t-md', className)}
+        initial={{ scaleY: 0 }}
+        animate={{ scaleY: share }}
+        transition={transition}
+      />
       <motion.div
         className="absolute inset-x-0 flex justify-center pb-1 text-[0.6875rem] font-medium whitespace-nowrap @min-[3.25rem]:text-sm"
         initial={{ bottom: '0%' }}

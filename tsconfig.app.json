@@ -12,25 +12,13 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "tsBuildInfoFile": "node_modules/.tmp/app.tsbuildinfo",
-    "lib": [
-      "ESNext",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
-    "types": [
-      "vite/client"
-    ],
+    "types": ["vite/client"],
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@db/*": [
-        "./db/*"
-      ]
+      "@/*": ["./src/*"],
+      "@db/*": ["./db/*"]
     }
   },
-  "include": [
-    "src"
-  ]
+  "include": ["src"]
 }

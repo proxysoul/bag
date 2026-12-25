@@ -1,9 +1,9 @@
 import { AnimatePresence } from 'motion/react'
 import * as motion from 'motion/react-m'
-import { SearchIcon } from '@/components/ui/search'
-import { XIcon } from '@/components/ui/x'
 import { IconButton, useLively } from '@/components/lively'
 import { Input } from '@/components/ui/input'
+import { SearchIcon } from '@/components/ui/search'
+import { XIcon } from '@/components/ui/x'
 import { useSalaries } from '@/data/store'
 import { cn } from '@/lib/utils'
 import { useText } from '@/strings/language'
@@ -29,12 +29,17 @@ export function SearchField({ className }: { className?: string }) {
           if (innerWidth < PHONE) event.target.closest('[data-search]')?.scrollIntoView({ behavior: 'smooth' })
         }}
         onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-      onChange={(event) => search(event.target.value)}
+        onChange={(event) => search(event.target.value)}
         className="h-full border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
       />
       <AnimatePresence initial={false}>
         {filters.query && (
-          <motion.span initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={{ duration: 0.15 }}>
+          <motion.span
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            transition={{ duration: 0.15 }}
+          >
             <IconButton type="button" variant="ghost" size="icon" icon={XIcon} title={text.clear} className="-mr-2 size-10" onClick={() => search('')} />
           </motion.span>
         )}

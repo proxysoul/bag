@@ -1,16 +1,16 @@
-import { lazy, Suspense, useRef } from 'react'
 import { useInView } from 'motion/react'
 import * as motion from 'motion/react-m'
+import { lazy, Suspense, useRef } from 'react'
 import { Flag, UNKNOWN } from '@/components/flag'
 import { Rolling } from '@/components/rolling'
 import { Score } from '@/components/score'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { Viewers } from '@/live/protocol'
-import { settle } from '@/lib/motion'
 import { grouped } from '@/lib/format'
+import { settle } from '@/lib/motion'
+import type { Viewers } from '@/live/protocol'
 import { useText } from '@/strings/language'
 
-const SHOWN = 8
+const PLACES = [1, 2, 3, 4, 5, 6, 7, 8]
 const Globe = lazy(() => import('@/components/globe'))
 const names = { sv: new Intl.DisplayNames('sv', { type: 'region' }), en: new Intl.DisplayNames('en', { type: 'region' }) }
 const whole = (value: number) => grouped(Math.round(value)) || '0'
@@ -64,8 +64,8 @@ export function Visitors({ viewers }: { viewers: Viewers | null }) {
           <Count label={text.visits} value={viewers?.visits} />
         </dl>
         <ul className="mt-8 grid min-h-61 content-start gap-3 text-sm">
-          {!viewers && Array.from({ length: SHOWN }, (_, place) => <RowSkeleton key={place} />)}
-          {countries.slice(0, SHOWN).map((country) => (
+          {!viewers && PLACES.map((place) => <RowSkeleton key={place} />)}
+          {countries.slice(0, PLACES.length).map((country) => (
             <motion.li key={country.code} layout="position" transition={settle} className={row}>
               <Flag code={country.code} />
               <span className="truncate">{country.code === UNKNOWN ? text.unknown : names[text.code].of(country.code)}</span>

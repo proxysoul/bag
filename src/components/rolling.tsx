@@ -1,6 +1,6 @@
+import { animate, useMotionValue } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { animate, useMotionValue } from 'motion/react'
 
 type Props = { value: number; format: (value: number) => string; className?: string }
 

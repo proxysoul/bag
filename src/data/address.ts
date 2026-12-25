@@ -1,7 +1,7 @@
-import { joinPath, splitPath, type Language } from '@/strings'
+import { joinPath, type Language, splitPath } from '@/strings'
 import { filtersOf, pathOf, topicOf } from './catalog'
 import { BANDS } from './stats'
-import { LEAST_PAY, MOST_PAY, type Catalog, type Choice, type Filters, type Job } from './types'
+import { type Catalog, type Choice, type Filters, type Job, LEAST_PAY, MOST_PAY } from './types'
 
 export type Period = 'month' | 'year'
 export type Tax = 'before' | 'after'

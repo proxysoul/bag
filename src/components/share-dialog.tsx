@@ -44,7 +44,12 @@ export default function ShareDialog({ open, onOpenChange }: DialogProps) {
         <DialogTitle className="text-lg font-semibold">{text.share}</DialogTitle>
         <div className="relative mx-auto aspect-4/5 w-full max-w-[min(100%,46dvh)] overflow-hidden rounded-lg border">
           {ready !== picture && <Skeleton className="absolute inset-0 rounded-none" />}
-          <img src={picture} alt={title} onLoad={() => setReady(picture)} className={cn('size-full transition-opacity duration-300', ready !== picture && 'opacity-0')} />
+          <img
+            src={picture}
+            alt={title}
+            onLoad={() => setReady(picture)}
+            className={cn('size-full transition-opacity duration-300', ready !== picture && 'opacity-0')}
+          />
         </div>
         {yours !== null && (
           <label className="flex h-8 items-center justify-between text-sm">

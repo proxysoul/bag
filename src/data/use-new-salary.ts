@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSalaries, type Sent } from './store'
+import { type Sent, useSalaries } from './store'
 import { LEAST_PAY, type NewSalary } from './types'
 
 type Draft = { [Key in keyof NewSalary]: NewSalary[Key] | null }

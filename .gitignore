@@ -1,8 +1,8 @@
 node_modules
 dist
 proof
+site.json
 .cloudflare
-.wrangler
 .env*
 .dev.vars*
 public/flags

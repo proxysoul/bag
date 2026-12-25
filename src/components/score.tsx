@@ -1,8 +1,8 @@
 import { Rolling } from '@/components/rolling'
 import { Stars } from '@/components/stars'
 import { BEST } from '@/data/rating'
-import type { Score as Votes } from '@/live/protocol'
 import { tenth } from '@/lib/format'
+import type { Score as Votes } from '@/live/protocol'
 import { useText } from '@/strings/language'
 
 export function Score({ score }: { score: Votes }) {
@@ -13,20 +13,20 @@ export function Score({ score }: { score: Votes }) {
   ]
   return (
     <div className="mt-8 text-sm">
-    <dl className="grid grid-cols-[auto_auto_1fr] items-center gap-x-5 gap-y-3">
-      {rows.map(({ label, value }) => (
-        <div key={label} className="contents">
-          <dt>{label}</dt>
-          <dd className="flex">
-            <Stars score={value} />
-          </dd>
-          <dd className="text-muted-foreground">
-            <Rolling value={value} format={tenth} className="font-medium text-foreground proportional-nums" /> {text.outOf(BEST)}
-          </dd>
-        </div>
-      ))}
-    </dl>
-    <p className="mt-3 text-muted-foreground">{text.votes(score.votes)}</p>
+      <dl className="grid grid-cols-[auto_auto_1fr] items-center gap-x-5 gap-y-3">
+        {rows.map(({ label, value }) => (
+          <div key={label} className="contents">
+            <dt>{label}</dt>
+            <dd className="flex">
+              <Stars score={value} />
+            </dd>
+            <dd className="text-muted-foreground">
+              <Rolling value={value} format={tenth} className="font-medium text-foreground proportional-nums" /> {text.outOf(BEST)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-muted-foreground">{text.votes(score.votes)}</p>
     </div>
   )
 }

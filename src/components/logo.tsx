@@ -25,7 +25,14 @@ export function Logo() {
       >
         <motion.path d={LOGO.handle} stroke={LOGO.yellow} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ ...draw, delay: 0.55 }} />
         <path d={LOGO.body} fill={LOGO.blue} />
-        <motion.path d={LOGO.band} fill={LOGO.yellow} className="origin-left" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ ...draw, delay: 0.25 }} />
+        <motion.path
+          d={LOGO.band}
+          fill={LOGO.yellow}
+          className="origin-left"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ ...draw, delay: 0.25 }}
+        />
         <motion.path d={LOGO.front} stroke={LOGO.yellow} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ ...draw, delay: 0.15 }} />
       </motion.svg>
       <span className="text-xl font-semibold sm:text-2xl tracking-tight">{text.name}</span>

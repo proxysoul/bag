@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useLively } from '@/components/lively'
+import type { AnimatedIcon } from '@/components/ui/animated-icon'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useLively, type AnimatedIcon } from '@/components/lively'
-import { cn } from '@/lib/utils'
 import type { Choice } from '@/data/types'
+import { cn } from '@/lib/utils'
 
 const ANY = 'any'
 
@@ -25,7 +26,10 @@ export function Pick({ value, options, name, any = '', icon: Icon, className, on
       <SelectTrigger
         {...play}
         aria-label={label ? `${name}: ${label}` : name}
-        className={cn('min-w-0 cursor-pointer shadow-none *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:text-left focus-visible:ring-0', className)}
+        className={cn(
+          'min-w-0 cursor-pointer shadow-none *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:text-left focus-visible:ring-0',
+          className,
+        )}
       >
         {Icon && <Icon ref={ref} size={15} className="shrink-0" />}
         <SelectValue>{label}</SelectValue>

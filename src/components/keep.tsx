@@ -1,8 +1,8 @@
 import * as motion from 'motion/react-m'
-import { settle } from '@/lib/motion'
 import { Rolling } from '@/components/rolling'
 import { useSalaries } from '@/data/store'
 import { kronor } from '@/lib/format'
+import { settle } from '@/lib/motion'
 import { taxOf } from '@/lib/tax'
 import { useText } from '@/strings/language'
 

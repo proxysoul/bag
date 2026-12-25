@@ -36,12 +36,12 @@ export const ShareSkeleton = () => (
   </div>
 )
 
-const LINES = 5
+const LINES = [1, 2, 3, 4, 5, 6]
 
 export const PrivacySkeleton = () => (
   <div className={cn(card, 'gap-5 p-7 sm:max-w-md')}>
     <Skeleton className="h-4 w-20" />
-    {Array.from({ length: LINES }, (_, line) => (
+    {LINES.map((line) => (
       <div key={line} className="grid h-11.5 content-evenly">
         <Skeleton className="h-3.5" />
         <Skeleton className="h-3.5 w-2/3" />

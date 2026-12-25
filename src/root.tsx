@@ -1,9 +1,9 @@
 import { LazyMotion } from 'motion/react'
 import { App } from './app'
 import { SalaryProvider } from './data/store'
-import { splitPath, type Language } from './strings'
-import { LanguageProvider } from './strings/language'
 import type { Wire } from './data/types'
+import { type Language, splitPath } from './strings'
+import { LanguageProvider } from './strings/language'
 
 const features = () => import('./lib/motion-features').then((module) => module.default)
 

@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
-import { EyeIcon } from '@/components/ui/eye'
-import { Rolling } from '@/components/rolling'
 import { useLively } from '@/components/lively'
-import type { Viewers } from '@/live/protocol'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Rolling } from '@/components/rolling'
 import { Stars } from '@/components/stars'
+import { EyeIcon } from '@/components/ui/eye'
+import { Skeleton } from '@/components/ui/skeleton'
 import { tenth } from '@/lib/format'
+import type { Viewers } from '@/live/protocol'
 import { useText } from '@/strings/language'
 
 const BLINK = 900
@@ -24,7 +24,11 @@ export function Here({ viewers }: { viewers: Viewers | null }) {
   }, [now, ref])
 
   return (
-    <a {...play} href="#visitors" className="flex items-center gap-2 max-[350px]:hidden text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground">
+    <a
+      {...play}
+      href="#visitors"
+      className="flex items-center gap-2 max-[350px]:hidden text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
+    >
       <EyeIcon ref={ref} size={16} className="shrink-0" />
       {viewers ? (
         <>

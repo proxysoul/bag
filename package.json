@@ -3,9 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "bun scripts/prepare.ts",
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "typecheck": "tsc -b",
+    "build": "vite build",
+    "typecheck": "cf workers types && tsc -b",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "migrate": "bun scripts/migrate.ts",
+    "seed": "bun data/import.ts",
     "deploy": "cf deploy",
     "postinstall": "mkdir -p public/flags && cp node_modules/flag-icons/flags/1x1/*.svg public/flags/"
   },
@@ -27,6 +32,7 @@
   },
   "devDependencies": {
     "@babel/core": "^8.1.9",
+    "@biomejs/biome": "^2.6.12",
     "@cloudflare/vite-plugin": "^2.0.0",
     "@fontsource/schibsted-grotesk": "^5.3.1",
     "@rolldown/plugin-babel": "^0.3.2",
@@ -38,8 +44,6 @@
     "@vitejs/plugin-react": "^6.4.0",
     "babel-plugin-react-compiler": "^1.0.0",
     "cf": "^1.4.0",
-    "lighthouse": "^13.9.1",
-    "playwright": "^1.66.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
     "typescript": "^7.1.2",
