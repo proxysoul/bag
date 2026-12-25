@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { jobKey } from "../db/rows.ts"
-import { officialPaySchema, type OfficialPay } from "../db/schema.ts"
+import { type OfficialPay, officialPaySchema } from "../db/schema.ts"
 import { JOBS } from "./jobs.ts"
 
 const API = "https://api.scb.se/OV0104/v1/doris/sv/ssd/AM/AM0110/AM0110A"
@@ -15,10 +15,7 @@ const TABLES = [
 const answerSchema = z.object({ data: z.array(z.object({ key: z.array(z.string()), values: z.array(z.string()) })) })
 const amount = (value: string) => (/^\d+$/.test(value) ? Number(value) : null)
 const ALL_JOBS = { job_key: "all", job_title: "Alla jobb", job_title_en: "All jobs", field: "other", ssyk: "0000" } as const
-const jobs = [
-  ALL_JOBS,
-  ...Object.entries(JOBS).flatMap(([job_title, { field, ssyk, english }]) => (ssyk ? [{ job_key: jobKey(job_title), job_title, job_title_en: english, field, ssyk }] : [])),
-]
+const jobs = [ALL_JOBS, ...Object.entries(JOBS).flatMap(([job_title, { field, ssyk, english }]) => (ssyk ? [{ job_key: jobKey(job_title), job_title, job_title_en: english, field, ssyk }] : []))]
 const jobsByCode = Map.groupBy(jobs, ({ ssyk }) => ssyk)
 
 const readTable = async ({ id, contents }: (typeof TABLES)[number]) => {
@@ -35,9 +32,7 @@ const readTable = async ({ id, contents }: (typeof TABLES)[number]) => {
   return data.flatMap(({ key: [, ssyk, , year], values }): OfficialPay[] => {
     const [monthly_sek, p10_sek, lower_sek, upper_sek, p90_sek] = values.map(amount)
     if (Number(year) < FIRST_YEAR || !monthly_sek) return []
-    return jobsByCode.get(ssyk)!.map((job) =>
-      officialPaySchema.parse({ ...job, year: Number(year), monthly_sek, p10_sek, lower_sek, upper_sek, p90_sek, source_name: SOURCE_NAME, source_url: `${PAGES}/${id}/` }),
-    )
+    return (jobsByCode.get(ssyk) ?? []).map((job) => officialPaySchema.parse({ ...job, year: Number(year), monthly_sek, p10_sek, lower_sek, upper_sek, p90_sek, source_name: SOURCE_NAME, source_url: `${PAGES}/${id}/` }))
   })
 }
 

@@ -1,4 +1,4 @@
-import { AGE_RANGES, historySchema, officialPaySchema, salarySchema, submissionSchema, type Salary } from "./schema.ts"
+import { AGE_RANGES, historySchema, officialPaySchema, type Salary, salarySchema, submissionSchema } from "./schema.ts"
 
 export type SqlValue = string | number | null
 export type SqlRow = Record<string, SqlValue>
@@ -19,8 +19,7 @@ const encode = (value: unknown): SqlValue => {
   return value as string | number
 }
 
-const encodeRow = (columns: string[], values: Record<string, unknown>): SqlRow =>
-  Object.fromEntries(columns.map((column) => [column, encode(values[column])]))
+const encodeRow = (columns: string[], values: Record<string, unknown>): SqlRow => Object.fromEntries(columns.map((column) => [column, encode(values[column])]))
 
 const decode = (row: SqlRow) =>
   Object.fromEntries(
@@ -39,8 +38,7 @@ export const jobKey = (title: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
 
-export const ageRange = (age: number | null): Salary["age_range"] =>
-  age === null ? null : AGE_RANGES[Math.min(Math.floor((age - 15) / 5), AGE_RANGES.length - 1)]
+export const ageRange = (age: number | null): Salary["age_range"] => (age === null ? null : AGE_RANGES[Math.min(Math.floor((age - 15) / 5), AGE_RANGES.length - 1)])
 
 export const monthlySek = ({ amount, currency, period }: Pick<Salary, "amount" | "currency" | "period">) => {
   if (currency !== "SEK") return null

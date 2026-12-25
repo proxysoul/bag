@@ -87,7 +87,11 @@ export const historySchema = z.object({
 export const salarySchema = z.object({
   id: z.string(),
   source: z.enum(SOURCES),
-  community: z.string().regex(/^[a-z0-9_]+$/).nullable().default(null),
+  community: z
+    .string()
+    .regex(/^[a-z0-9_]+$/)
+    .nullable()
+    .default(null),
   posted_month: month,
   ...money,
   monthly_sek: whole.nullable().default(null),
