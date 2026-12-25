@@ -1,9 +1,10 @@
 import { NumberField } from '@/components/number-field'
 import { useSalaries } from '@/data/store'
 import { cn } from '@/lib/utils'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 export function YourSalary({ className }: { className?: string }) {
+  const text = useText()
   const { yours, setYours } = useSalaries()
   return (
     <label className={cn('grid gap-1.5 text-sm', className)}>

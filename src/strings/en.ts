@@ -1,4 +1,10 @@
+import type { FIELDS, REGIONS } from '@db/schema'
+
 export const en = {
+  code: 'en' as Language,
+  switchLabel: 'Switch to Swedish',
+  switchTo: 'SV',
+  themeLabel: 'Light or dark',
   name: 'bag',
   title: 'What do people earn in Sweden?',
   currency: 'kr',
@@ -21,9 +27,7 @@ export const en = {
   anyExperience: 'Years at work',
   clear: 'Clear',
   normal: 'Normal pay',
-  usual: 'Half earn',
   half: (low: string, high: string) => `Half earn between ${low} and ${high} kr.`,
-  range: (low: string, high: string) => `${low}–${high}`,
   people: 'People',
   peopleCount: (count: number) => (count === 1 ? '1 person' : `${count.toLocaleString('sv-SE')} people`),
   month: 'A month',
@@ -43,6 +47,7 @@ export const en = {
   overTime: 'Pay year by year',
   band: { b0: '0–2', b3: '3–5', b6: '6–10', b11: '11–20', b21: '21+' },
   add: 'Add your pay',
+  addShort: 'Add',
   addYears: 'Years at work',
   addPay: 'Pay a month, before tax',
   send: 'Add',
@@ -74,9 +79,12 @@ export const en = {
     'We do not know who you are. No name, no mail, no IP address, no cookies.',
     'When you add your pay we save the job, kind of work, place, years, pay and month. Nothing else.',
     'When you visit, we add one to the count for your country. Nothing else.',
-    'We ask once what you think. Your browser remembers that we asked. We save the two scores and the day.',
+    'We ask once what you think. We save the two scores and the day. Your browser remembers that we asked, and if you picked light or dark.',
     'The other numbers come from open posts on Reddit and from SCB. We do not save who wrote them.',
   ],
+  fields: {} as Partial<Record<keyof typeof FIELDS, string>>,
+  regions: {} as Partial<Record<keyof typeof REGIONS, string>>,
 }
 
+export type Language = 'sv' | 'en'
 export type Strings = typeof en

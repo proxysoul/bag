@@ -5,7 +5,7 @@ import { catalogOf, overviewOf, pathOf, topicOf, type Topic } from '@/data/catal
 import { lineUp } from '@/data/stats'
 import { amount, kronor } from '@/lib/format'
 import { LOGO } from '@/lib/logo'
-import { text } from '@/strings'
+import { joinPath, splitPath, strings, type Language } from '@/strings'
 import { readSalaries } from './salaries'
 
 const WIDTH = 1200
@@ -19,13 +19,15 @@ const GREY = '#a9b0b8'
 const FOLDER = '/og'
 const FILE = '.png'
 
-export const cardPath = (topic: Topic) => `${FOLDER}${topic ? pathOf(topic) : '/all'}${FILE}`
+export const cardPath = (topic: Topic, language: Language) => `${FOLDER}${joinPath(language, topic ? pathOf(topic) : '/all')}${FILE}`
 
 const fontOf = async (source: string) => (await fetch(source)).arrayBuffer()
 
 export async function card(request: Request, env: Env, context: ExecutionContext) {
-  const catalog = catalogOf(await readSalaries(env.DB))
-  const topic = topicOf(new URL(request.url).pathname.slice(FOLDER.length, -FILE.length), catalog)
+  const { language, path } = splitPath(new URL(request.url).pathname.slice(FOLDER.length, -FILE.length))
+  const text = strings[language ?? 'sv']
+  const catalog = catalogOf(await readSalaries(env.DB), text)
+  const topic = topicOf(path, catalog)
   const { label, salaries, summary, official } = overviewOf(topic, catalog)
   const written = summary.count > 0
   const line = written ? lineUp(salaries) : (official?.line ?? [])

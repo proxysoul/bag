@@ -5,7 +5,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { plain, rankOf } from '@/data/search'
 import { useSalaries } from '@/data/store'
 import { cn } from '@/lib/utils'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 const SHOWN = 7
 
@@ -19,6 +19,7 @@ type Props = {
 }
 
 export function JobField({ value, hint, className, side = 'bottom', autoFocus, onChange }: Props) {
+  const text = useText()
   const { catalog } = useSalaries()
   const [typed, setTyped] = useState<string | null>(null)
   const [marked, setMarked] = useState('')
@@ -75,7 +76,7 @@ export function JobField({ value, hint, className, side = 'bottom', autoFocus, o
             {found.map((job) => (
               <CommandItem key={job.key} value={job.key} onSelect={() => choose(() => onChange(job))}>
                 <span className="truncate">
-                  {job.label} <span className="text-muted-foreground">{job.english}</span>
+                  {job.label} <span className="text-muted-foreground">{job.other}</span>
                 </span>
                 <span className="ml-auto text-muted-foreground tabular-nums">{job.count || ''}</span>
               </CommandItem>

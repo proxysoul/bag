@@ -8,7 +8,7 @@ import { Pick } from '@/components/pick'
 import { useSalaries } from '@/data/store'
 import { MOST_PAY, MOST_YEARS } from '@/data/types'
 import { useNewSalary } from '@/data/use-new-salary'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 const box = 'h-11 w-full rounded-md border bg-card px-3 text-base transition-colors focus:border-foreground focus-visible:border-foreground data-[size=default]:h-11 md:text-sm dark:bg-card dark:hover:bg-card'
 
@@ -22,6 +22,7 @@ const Cell = ({ label, children }: { label: string; children: ReactNode }) => (
 type Props = { onClose: () => void; onAdded: () => void }
 
 export function AddForm({ onClose, onAdded }: Props) {
+  const text = useText()
   const { catalog } = useSalaries()
   const { draft, set, ready, state, send } = useNewSalary()
 

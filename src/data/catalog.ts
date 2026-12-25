@@ -1,11 +1,19 @@
 import { matchOf, pick } from './search'
 import { inYear, summarize } from './stats'
-import { ALL_JOBS, type Catalog, type Filters, type Wire } from './types'
+import type { Strings } from '@/strings'
+import { ALL_JOBS, type Catalog, type Choice, type Filters, type Wire } from './types'
 
 export const EVERYTHING: Filters = { query: '', job: null, field: null, region: null, band: null, year: null }
 
-export const catalogOf = ({ rows, official, ...rest }: Wire): Catalog => ({
+const named = (choices: Choice[], names: Record<string, string | undefined>) => choices.map(({ key, label }) => ({ key, label: names[key] ?? label }))
+
+export const catalogOf = ({ rows, official, jobs, fields, regions, ...rest }: Wire, text: Strings): Catalog => ({
   ...rest,
+  jobs: jobs.map(({ english, label, ...job }) =>
+    text.code === 'en' && english && english !== label ? { ...job, label: english, other: label } : { ...job, label, other: null },
+  ),
+  fields: named(fields, text.fields),
+  regions: named(regions, text.regions),
   official: official.map(([job, year, p10, lower, middle, upper, p90]) => ({
     job: job === ALL_JOBS ? null : job,
     year,

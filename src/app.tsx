@@ -6,16 +6,18 @@ import { Logo } from '@/components/logo'
 import { Privacy } from '@/components/privacy'
 import { Rate } from '@/components/rate'
 import { SearchField } from '@/components/search-field'
+import { LanguageSwitch, ThemeSwitch } from '@/components/switches'
 import { Tables } from '@/components/tables'
 import { Visitors } from '@/components/visitors'
 import { Trends } from '@/components/trends'
 import { useViewers } from '@/live/use-viewers'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 const filter =
   'bg-card px-3 max-lg:w-full max-lg:gap-1.5 max-lg:px-2.5 max-lg:text-[0.8125rem] max-lg:data-[size=default]:h-11 lg:rounded-md lg:border-0 lg:bg-transparent lg:hover:bg-accent lg:data-[size=default]:h-11 dark:lg:bg-transparent dark:lg:hover:bg-accent'
 
 export function App() {
+  const text = useText()
   const viewers = useViewers()
 
   return (
@@ -25,6 +27,10 @@ export function App() {
           <Logo />
           <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:gap-6">
             <Here viewers={viewers} />
+            <div className="flex">
+              <LanguageSwitch />
+              <ThemeSwitch />
+            </div>
             <Add />
           </div>
         </header>

@@ -7,20 +7,20 @@ import { YourSalary } from '@/components/your-salary'
 import { shareBelow } from '@/data/stats'
 import { useSalaries, type Period, type Tax } from '@/data/store'
 import { amount, kronor } from '@/lib/format'
-import { text } from '@/strings'
-
-const PERIODS: { key: Period; label: string }[] = [
-  { key: 'month', label: text.month },
-  { key: 'year', label: text.year },
-]
-const TAXES: { key: Tax; label: string }[] = [
-  { key: 'before', label: text.before },
-  { key: 'after', label: text.after },
-]
+import { useText } from '@/strings/language'
 
 export function Answer() {
+  const text = useText()
   const { answer, yours, convert, period, setPeriod, tax, setTax } = useSalaries()
   const { summary, crowd, officialNow } = answer
+  const periods: { key: Period; label: string }[] = [
+    { key: 'month', label: text.month },
+    { key: 'year', label: text.year },
+  ]
+  const taxes: { key: Tax; label: string }[] = [
+    { key: 'before', label: text.before },
+    { key: 'after', label: text.after },
+  ]
   const written = summary.count > 0
   const pay = written ? summary.middle : (officialNow?.middle ?? 0)
   const lower = written ? summary.lower : officialNow?.lower
@@ -31,7 +31,7 @@ export function Answer() {
       <div>
         <p className="flex h-6 items-center gap-2 text-sm">
           <span className="truncate font-medium">{answer.label}</span>
-          {answer.english && <span className="truncate text-muted-foreground">{answer.english}</span>}
+          {answer.other && <span className="truncate text-muted-foreground">{answer.other}</span>}
           <span className="whitespace-nowrap text-muted-foreground">{text.peopleCount(summary.count)}</span>
         </p>
         <p className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
@@ -56,8 +56,8 @@ export function Answer() {
           </p>
         )}
         <div className="mt-5 grid grid-cols-[5fr_6fr] gap-2">
-          <Segmented options={PERIODS} value={period} onChange={setPeriod} />
-          <Segmented options={TAXES} value={tax} onChange={setTax} />
+          <Segmented options={periods} value={period} onChange={setPeriod} />
+          <Segmented options={taxes} value={tax} onChange={setTax} />
         </div>
         <div className="mt-6">
           <Keep pay={pay} />

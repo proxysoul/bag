@@ -8,11 +8,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { Viewers } from '@/live/protocol'
 import { settle } from '@/lib/motion'
 import { grouped } from '@/lib/format'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 const SHOWN = 8
 const Globe = lazy(() => import('@/components/globe'))
-const names = new Intl.DisplayNames('en', { type: 'region' })
+const names = { sv: new Intl.DisplayNames('sv', { type: 'region' }), en: new Intl.DisplayNames('en', { type: 'region' }) }
 const whole = (value: number) => grouped(Math.round(value)) || '0'
 const row = 'grid h-5 grid-cols-[1.25rem_7rem_1fr_3rem] items-center gap-3'
 
@@ -41,6 +41,7 @@ const Count = ({ label, value }: { label: string; value?: number }) => (
 )
 
 export function Visitors({ viewers }: { viewers: Viewers | null }) {
+  const text = useText()
   const countries = viewers?.countries ?? []
   const stage = useRef<HTMLDivElement>(null)
   const near = useInView(stage, { once: true, margin: '400px' })
@@ -67,7 +68,7 @@ export function Visitors({ viewers }: { viewers: Viewers | null }) {
           {countries.slice(0, SHOWN).map((country) => (
             <motion.li key={country.code} layout="position" transition={settle} className={row}>
               <Flag code={country.code} />
-              <span className="truncate">{country.code === UNKNOWN ? text.unknown : names.of(country.code)}</span>
+              <span className="truncate">{country.code === UNKNOWN ? text.unknown : names[text.code].of(country.code)}</span>
               <motion.span
                 className="block h-2 origin-left rounded-full bg-chart-soft"
                 initial={{ scaleX: 0 }}

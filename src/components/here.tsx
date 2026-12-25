@@ -6,11 +6,12 @@ import type { Viewers } from '@/live/protocol'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Stars } from '@/components/stars'
 import { tenth } from '@/lib/format'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 const BLINK = 900
 
 export function Here({ viewers }: { viewers: Viewers | null }) {
+  const text = useText()
   const { ref, play } = useLively()
   const now = viewers?.now ?? 0
 
@@ -27,7 +28,8 @@ export function Here({ viewers }: { viewers: Viewers | null }) {
       <EyeIcon ref={ref} size={16} className="shrink-0" />
       {viewers ? (
         <>
-          <Rolling value={now} format={(value) => text.here(Math.round(value))} />
+          <Rolling value={now} format={(value) => text.here(Math.round(value))} className="max-sm:hidden" />
+          <Rolling value={now} format={(value) => String(Math.round(value))} className="sm:hidden" />
           <span className="flex items-center gap-4 max-lg:hidden">
             <Rolling value={viewers.visits} format={(value) => text.visitsSoFar(Math.round(value))} className="ml-3" />
             {viewers.score && (
@@ -40,7 +42,7 @@ export function Here({ viewers }: { viewers: Viewers | null }) {
         </>
       ) : (
         <>
-          <Skeleton className="h-4 w-18 bg-foreground/10" />
+          <Skeleton className="h-4 w-4 bg-foreground/10 sm:w-18" />
           <Skeleton className="ml-3 h-4 w-15 bg-foreground/10 max-lg:hidden" />
         </>
       )}

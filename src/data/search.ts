@@ -31,7 +31,7 @@ function entriesOf({ jobs, fields }: Catalog) {
   if (known) return known
   const kinds = new Map(fields.map((field) => [field.key, tokensOf(field.label)]))
   const made = jobs.map((job): Entry => {
-    const names = [job.label, job.english ?? '', ...((words as Record<string, string[]>)[job.key] ?? [])].map(plain).filter(Boolean)
+    const names = [job.label, job.other ?? '', ...((words as Record<string, string[]>)[job.key] ?? [])].map(plain).filter(Boolean)
     return { names, tokens: [...new Set([...names.flatMap((name) => name.split(' ')), ...(kinds.get(job.field) ?? [])])] }
   })
   entries.set(jobs, made)

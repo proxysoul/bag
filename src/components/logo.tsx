@@ -1,17 +1,20 @@
 import * as motion from 'motion/react-m'
 import { useSalaries } from '@/data/store'
 import { LOGO } from '@/lib/logo'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 const draw = { duration: 0.7, ease: [0.22, 1, 0.36, 1] } as const
 
 export function Logo() {
+  const text = useText()
   const { newest } = useSalaries()
   return (
     <motion.a href="/" className="flex items-center gap-2 sm:gap-2.5" initial="rest" whileHover="swing">
       <motion.svg
         key={newest}
         viewBox={LOGO.box}
+        width={36}
+        height={36}
         className="size-8 origin-top sm:size-9 overflow-visible"
         fill="none"
         strokeWidth={LOGO.strap}

@@ -6,11 +6,12 @@ import { IconButton, useLively } from '@/components/lively'
 import { Input } from '@/components/ui/input'
 import { useSalaries } from '@/data/store'
 import { cn } from '@/lib/utils'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 const PHONE = 1024
 
 export function SearchField({ className }: { className?: string }) {
+  const text = useText()
   const { filters, change } = useSalaries()
   const { ref, play } = useLively()
   const search = (query: string) => change({ query, job: null })

@@ -7,7 +7,7 @@ import type { AnimatedIcon } from '@/components/lively'
 import { BANDS } from '@/data/stats'
 import { useSalaries } from '@/data/store'
 import type { Band } from '@/data/types'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 export type FilterName = 'field' | 'region' | 'band' | 'year'
 
@@ -19,6 +19,7 @@ const ICONS: Record<FilterName, AnimatedIcon> = {
 }
 
 export function Filter({ name, icon, className }: { name: FilterName; icon?: boolean; className?: string }) {
+  const text = useText()
   const { catalog, years, filters, change } = useSalaries()
   const shared = { className, icon: icon ? ICONS[name] : undefined }
 

@@ -1,6 +1,6 @@
 import { fromSubmission, jobKey, monthlySek, toSql, type SqlRow } from '../db/rows.ts'
 import { FIELDS, REGIONS, submissionSchema, type Field, type OfficialPay, type Region, type Salary } from '../db/schema.ts'
-import { ALL_JOBS, LEAST_PAY, MOST_PAY, MOST_YEARS, type Job, type NewSalary, type Wire } from '../src/data/types.ts'
+import { ALL_JOBS, LEAST_PAY, MOST_PAY, MOST_YEARS, type NewSalary, type Wire } from '../src/data/types.ts'
 
 type Now = Pick<Salary, 'id' | 'posted_month' | 'monthly_sek' | 'job_key' | 'job_title' | 'job_title_en' | 'field' | 'region' | 'years_experience'>
 type Past = Pick<Salary, 'amount' | 'currency' | 'period'> & {
@@ -35,7 +35,7 @@ async function loadSalaries(db: D1Database): Promise<Wire> {
   const now = stored.results as Now[]
   const past = Map.groupBy(history.results as Past[], (entry) => entry.salary_id)
 
-  const jobs: Job[] = []
+  const jobs: Wire['jobs'] = []
   const places = new Map<string, number>()
   const jobAt = (key: string, label: string, english: string | null, field: Field) => {
     const known = places.get(key)

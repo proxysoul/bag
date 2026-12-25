@@ -4,9 +4,10 @@ import { Rolling } from '@/components/rolling'
 import { useSalaries } from '@/data/store'
 import { kronor } from '@/lib/format'
 import { taxOf } from '@/lib/tax'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 export function Keep({ pay }: { pay: number }) {
+  const text = useText()
   const { inPeriod } = useSalaries()
   const tax = taxOf(pay)
   const kept = pay ? (pay - tax) / pay : 1

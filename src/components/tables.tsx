@@ -8,7 +8,7 @@ import { useSalaries, type JobRow } from '@/data/store'
 import type { Job, Salary } from '@/data/types'
 import { amount, day } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 const ROW = 56
 const MOST_TALL = ROW * 10
@@ -34,6 +34,7 @@ type TableProps<T> = {
 
 function IndexTable<T>({ columns, rows, grid, first, idOf, marked, onOpen }: TableProps<T>) {
   'use no memo'
+  const text = useText()
   const [order, setOrder] = useState(first)
   const box = useRef<HTMLDivElement>(null)
   const column = columns.find(({ key }) => key === order?.key)
@@ -97,7 +98,7 @@ const Name = ({ job, below }: { job: Job; below: string }) => (
   <>
     <span className="block truncate text-[0.9375rem] font-medium">
       {job.label}
-      {job.english && <span className="ml-2 text-sm font-normal text-muted-foreground max-md:hidden">{job.english}</span>}
+      {job.other && <span className="ml-2 text-sm font-normal text-muted-foreground max-md:hidden">{job.other}</span>}
     </span>
     <span className="block truncate text-xs text-muted-foreground md:hidden">{below}</span>
   </>
@@ -109,6 +110,7 @@ const names = (a: string, b: string) => a.localeCompare(b, 'sv')
 type View = 'jobs' | 'salaries'
 
 export function Tables() {
+  const text = useText()
   const { catalog, index, salaries, newest, change, convert } = useSalaries()
   const [view, setView] = useState<View>('jobs')
   const fieldOf = (key: string) => catalog.fields.find((field) => field.key === key)?.label ?? ''
@@ -158,7 +160,7 @@ export function Tables() {
               key: 'job',
               label: text.job,
               sort: (a, b) => names(a.job.label, b.job.label),
-              cell: ({ job, summary }) => <Name job={job} below={[job.english, summary.count > 0 && text.peopleCount(summary.count)].filter(Boolean).join(' · ')} />,
+              cell: ({ job, summary }) => <Name job={job} below={[job.other, summary.count > 0 && text.peopleCount(summary.count)].filter(Boolean).join(' · ')} />,
             },
             {
               key: 'field',
@@ -212,11 +214,11 @@ export function Tables() {
               key: 'job',
               label: text.job,
               sort: (a, b) => names(jobOf(a).label, jobOf(b).label),
-              cell: (salary) => <Name job={jobOf(salary)} below={`${regionOf(salary)} · ${yearsOf(salary)} · ${day(salary.date)}`} />,
+              cell: (salary) => <Name job={jobOf(salary)} below={`${regionOf(salary)} · ${yearsOf(salary)} · ${day(salary.date, text.code)}`} />,
             },
             { key: 'region', label: text.region, wide: true, sort: (a, b) => names(regionOf(a), regionOf(b)), cell: (salary) => <span className={quiet}>{regionOf(salary)}</span> },
             { key: 'years', label: text.years, wide: true, right: true, sort: (a, b) => (a.years ?? -1) - (b.years ?? -1), cell: yearsOf },
-            { key: 'date', label: text.date, wide: true, right: true, sort: (a, b) => a.date.localeCompare(b.date) || a.id - b.id, cell: (salary) => day(salary.date) },
+            { key: 'date', label: text.date, wide: true, right: true, sort: (a, b) => a.date.localeCompare(b.date) || a.id - b.id, cell: (salary) => day(salary.date, text.code) },
             { key: 'pay', label: text.pay, right: true, sort: (a, b) => a.amount - b.amount, cell: (salary) => <span className="text-[0.9375rem] font-medium">{amount(convert(salary.amount))}</span> },
           ]}
         />

@@ -1,5 +1,5 @@
 export type Choice = { key: string; label: string }
-export type Job = Choice & { english: string | null; field: string }
+export type Job = Choice & { other: string | null; field: string }
 export type Band = 'b0' | 'b3' | 'b6' | 'b11' | 'b21'
 
 export type Salary = {
@@ -26,7 +26,7 @@ export type Official = {
 export type Source = { name: string; url: string }
 
 export type Wire = {
-  jobs: Job[]
+  jobs: (Choice & { english: string | null; field: string })[]
   fields: Choice[]
   regions: Choice[]
   rows: [person: number, job: number, region: number, years: number | null, amount: number, date: string, latest: 0 | 1][]
@@ -34,7 +34,7 @@ export type Wire = {
   source: Source | null
 }
 
-export type Catalog = Omit<Wire, 'rows' | 'official'> & { salaries: Salary[]; official: Official[] }
+export type Catalog = Omit<Wire, 'rows' | 'official' | 'jobs'> & { jobs: Job[]; salaries: Salary[]; official: Official[] }
 
 export const ALL_JOBS = -1
 

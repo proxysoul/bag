@@ -23,7 +23,7 @@ export default {
     if (route === 'GET /api/live' && request.headers.get('upgrade') === 'websocket') return env.ROOM.getByName('everyone').fetch(request)
     if (pathname.startsWith('/api/')) return new Response(null, { status: 404 })
     if (pathname.startsWith('/og/')) return card(request, env, context)
-    if (pathname === '/' || pathname.startsWith('/job/') || pathname.startsWith('/work/')) return page(request, env)
+    if (/^(\/(sv|en))?(\/|\/(job|work)\/[^/]+)?$/.test(pathname)) return page(request, env)
     return new Response(null, { status: 404 })
   },
 } satisfies ExportedHandler<Env>

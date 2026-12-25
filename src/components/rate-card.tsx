@@ -8,13 +8,14 @@ import { IconButton } from '@/components/lively'
 import { SCORES, type Rating } from '@/data/rating'
 import { settle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 const GOODBYE = 1_600
 
 const isFull = (rating: Partial<Rating>): rating is Rating => rating.data !== undefined && rating.app !== undefined
 
 export default function RateCard() {
+  const text = useText()
   const [shown, setShown] = useState(true)
   const [rating, setRating] = useState<Partial<Rating>>({})
   const [state, setState] = useState<'open' | 'sending' | 'failed' | 'sent'>('open')

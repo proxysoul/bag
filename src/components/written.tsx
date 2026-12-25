@@ -1,7 +1,8 @@
 import { OfficialSource } from '@/components/official-source'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 export function Written() {
+  const text = useText()
   return (
     <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
       <li className="flex items-center gap-2">

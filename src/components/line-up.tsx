@@ -7,9 +7,10 @@ import { lineUp } from '@/data/stats'
 import { useSalaries } from '@/data/store'
 import { amount, thousands } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 export function LineUp() {
+  const text = useText()
   const { answer, convert, yours } = useSalaries()
   const written = answer.salaries.length > 0
   const people = written ? lineUp(answer.salaries) : (answer.officialNow?.line ?? [])

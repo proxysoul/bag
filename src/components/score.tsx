@@ -3,9 +3,10 @@ import { Stars } from '@/components/stars'
 import { BEST } from '@/data/rating'
 import type { Score as Votes } from '@/live/protocol'
 import { tenth } from '@/lib/format'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 export function Score({ score }: { score: Votes }) {
+  const text = useText()
   const rows = [
     { label: text.rateData, value: score.data },
     { label: text.rateApp, value: score.app },

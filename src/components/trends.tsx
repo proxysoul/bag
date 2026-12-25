@@ -2,9 +2,10 @@ import { Growth } from '@/components/growth'
 import { Written } from '@/components/written'
 import { useSalaries } from '@/data/store'
 import { amount } from '@/lib/format'
-import { text } from '@/strings'
+import { useText } from '@/strings/language'
 
 export function Trends() {
+  const text = useText()
   const { answer, convert } = useSalaries()
   const bands = answer.bands.map(({ key, label, middle }) => ({ key, label, people: convert(middle) }))
   const people = new Map(answer.perYear.map((group) => [group.key, convert(group.middle)]))

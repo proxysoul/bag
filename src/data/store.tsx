@@ -1,6 +1,8 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
+import { kronor } from '@/lib/format'
 import { taxOf } from '@/lib/tax'
-import { text } from '@/strings'
+import { joinPath } from '@/strings'
+import { useLanguage } from '@/strings/language'
 import { byBand, byYear, ENOUGH, ENOUGH_FOR_YEAR, inYear, summarize, yearsIn, type Summary } from './stats'
 import { catalogOf, filtersOf, officialOf, pathOf, topicOf } from './catalog'
 import { matchOf, pick, type Match } from './search'
@@ -15,9 +17,9 @@ const TOO_MANY = 429
 
 const MONTHS = 12
 
-function withNew(catalog: Catalog, entry: NewSalary): Catalog {
+function newSalary(catalog: Catalog, entry: NewSalary): Salary {
   const date = new Date().toISOString().slice(0, 7)
-  const salary: Salary = {
+  return {
     id: catalog.salaries.length,
     person: catalog.salaries.length,
     job: catalog.jobs.findIndex((job) => job.key === entry.job),
@@ -28,7 +30,6 @@ function withNew(catalog: Catalog, entry: NewSalary): Catalog {
     year: Number(date.slice(0, 4)),
     latest: true,
   }
-  return { ...catalog, salaries: [...catalog.salaries, salary] }
 }
 
 function rowsOf(catalog: Catalog, salaries: Salary[], filters: Filters, match: Match): JobRow[] {
@@ -49,8 +50,12 @@ function rowsOf(catalog: Catalog, salaries: Salary[], filters: Filters, match: M
 }
 
 function useStore(wire: Wire, path: string) {
-  const [catalog, setCatalog] = useState(() => catalogOf(wire))
-  const [filters, setFilters] = useState(() => filtersOf(topicOf(path, catalog), catalog))
+  const { text, prefix } = useLanguage()
+  const base = catalogOf(wire, text)
+  const [added, setAdded] = useState<Salary[]>([])
+  const catalog: Catalog = { ...base, salaries: [...base.salaries, ...added] }
+  const [typed, setTyped] = useState(() => filtersOf(topicOf(path, catalog), catalog))
+  const filters: Filters = typed.job ? { ...typed, query: catalog.jobs.find((job) => job.key === typed.job)?.label ?? '' } : typed
   const [yours, setYours] = useState<number | null>(null)
   const [period, setPeriod] = useState<Period>('month')
   const [tax, setTax] = useState<Tax>('before')
@@ -65,7 +70,7 @@ function useStore(wire: Wire, path: string) {
   const salaries = inYear(found, filters.year)
   const years = yearsIn(catalog.salaries)
 
-  const change = (next: Partial<Filters>) => setFilters((now) => ({ ...now, ...next }))
+  const change = (next: Partial<Filters>) => setTyped((now) => ({ ...now, ...next }))
 
   const index = rowsOf(catalog, inYear(pick(catalog, filters, match.near), filters.year), filters, match)
   const closest = index.filter((row) => match.closest(row.place) || salaries.some((salary) => salary.job === row.place))
@@ -78,7 +83,7 @@ function useStore(wire: Wire, path: string) {
   const label = only?.label ?? (filters.query.trim() || field?.label || (searched ? text.selection : text.everyone))
   const answer = {
     label,
-    english: only?.english ?? null,
+    other: only?.other ?? null,
     official,
     officialNow: (filters.year ? official.find((entry) => entry.year === filters.year) : official.at(-1)) ?? null,
     summary: summarize(salaries),
@@ -93,7 +98,14 @@ function useStore(wire: Wire, path: string) {
     perYear: byYear(found, years).filter((group) => group.count >= ENOUGH_FOR_YEAR),
   }
 
-  useEffect(() => history.replaceState(null, '', address), [address])
+  const href = joinPath(prefix, address)
+  const pay = answer.summary.count ? answer.summary.middle : answer.officialNow?.middle
+  const title = address !== '/' && pay ? text.pageTitle(label, kronor(pay)) : text.title
+
+  useEffect(() => {
+    history.replaceState(null, '', href)
+    document.title = title
+  }, [href, title])
 
   async function add(entry: NewSalary): Promise<Sent> {
     const response = await fetch('/api/salaries', {
@@ -103,8 +115,8 @@ function useStore(wire: Wire, path: string) {
     }).catch(() => null)
     if (!response?.ok) return response?.status === TOO_MANY ? 'busy' : 'failed'
     setNewest(catalog.salaries.length)
-    setCatalog((now) => withNew(now, entry))
-    setFilters(filtersOf({ job: entry.job }, catalog))
+    setAdded((now) => [...now, newSalary(catalog, entry)])
+    setTyped(filtersOf({ job: entry.job }, catalog))
     setYours(entry.amount)
     return 'saved'
   }
