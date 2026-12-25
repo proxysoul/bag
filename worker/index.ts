@@ -3,6 +3,7 @@ import { card } from './card'
 import { isTooMany } from './limit'
 import { llms } from './llms'
 import { page } from './page'
+import { refreshRates } from './rates'
 import { saveRating } from './ratings'
 import { saveSalary } from './salaries'
 
@@ -35,5 +36,9 @@ export default {
     if (pathname.startsWith('/og/')) return card(request, env, context)
     if (/^(\/(sv|en))?(\/|\/(job|work)\/[^/]+)?$/.test(pathname)) return page(request, env)
     return new Response(null, { status: 404 })
+  },
+
+  async scheduled(_event, env) {
+    await refreshRates(env.DB)
   },
 } satisfies ExportedHandler<Env>

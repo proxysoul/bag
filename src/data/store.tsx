@@ -5,11 +5,12 @@ import { type Period, readAddress, type Tax, writeAddress } from './address'
 import { answerOf, converter, rateOf } from './answer'
 import { catalogOf, filtersOf, withAdded } from './catalog'
 import { shareBelow, yearsIn } from './stats'
-import type { AddedRow, Currency, Filters, NewSalary, Wire } from './types'
+import { type AddedRow, type Currency, type Filters, KRONA, MOST_PAY, type NewSalary, type Wire } from './types'
 
 export type Sent = 'saved' | 'busy' | 'failed'
 
 const TOO_MANY = 429
+const PICKED = 'currency'
 
 const loadAdded = () =>
   fetch('/api/added')
@@ -19,14 +20,14 @@ const loadAdded = () =>
 function useStore(wire: Wire, href: string) {
   const { text, prefix } = useLanguage()
   const base = catalogOf(wire, text)
-  const [first] = useState(() => readAddress(href, base))
+  const [first] = useState(() => readAddress(href, base, wire.home))
   const [added, setAdded] = useState(wire.added)
   const [showAdded, setShowAdded] = useState(first.added)
   const catalog = showAdded && added ? withAdded(base, added) : base
   const [typed, setTyped] = useState(first.filters)
   const [period, setPeriod] = useState<Period>(first.period)
   const [tax, setTax] = useState<Tax>(first.tax)
-  const [currency, setCurrency] = useState<Currency>(first.currency)
+  const [currency, setCurrency] = useState(first.currency)
   const [typedPay, setTypedPay] = useState<{ amount: number; currency: Currency } | null>(null)
   const [friend, setFriend] = useState(first.pay)
   const [newest, setNewest] = useState<number | null>(null)
@@ -35,13 +36,14 @@ function useStore(wire: Wire, href: string) {
   const answer = answerOf(catalog, filters, text)
   const { index, only, salaries, crowd, label, pay } = answer
   const rate = rateOf(catalog.rates, currency)
-  const money = moneyIn(text.code, currency)
+  const money = moneyIn(text.code, currency, rate, period)
   const yours = typedPay && typedPay.amount / rateOf(catalog.rates, typedPay.currency)
   const marked = yours ?? friend
   const isFriend = yours === null && friend !== null
-  const view = { filters, period, tax, currency, added: showAdded }
-  const address = writeAddress({ ...view, pay: isFriend ? friend : null }, only, prefix)
-  const title = answer.searched && pay ? text.pageTitle(label, money.full(pay * rate)) : text.title
+  const view = { filters, period, tax, added: showAdded }
+  const isPlain = currency === KRONA && wire.home === KRONA
+  const address = writeAddress({ ...view, currency: isPlain ? null : currency, pay: isFriend ? friend : null }, only, prefix)
+  const title = answer.searched && pay ? text.pageTitle(label, moneyIn(text.code, currency, rate, 'month').full(pay * rate)) : text.title
 
   useEffect(() => {
     history.replaceState(null, '', address)
@@ -67,7 +69,7 @@ function useStore(wire: Wire, href: string) {
     setAdded([...before, [entry.job, entry.region, entry.years, entry.amount, new Date().toISOString().slice(0, 7)]])
     setShowAdded(true)
     setTyped(filtersOf({ job: entry.job }, catalog))
-    setTypedPay({ amount: entry.amount, currency: 'kr' })
+    setTypedPay({ amount: entry.amount, currency: KRONA })
     return 'saved'
   }
 
@@ -85,9 +87,14 @@ function useStore(wire: Wire, href: string) {
     tax,
     setTax,
     currency,
-    setCurrency,
+    home: wire.home,
+    pickCurrency: (next: Currency) => {
+      localStorage.setItem(PICKED, next)
+      setCurrency(next)
+    },
     money,
-    yours: yours && (typedPay.currency === currency ? typedPay.amount : rounded(currency, yours * rate)),
+    mostPay: Math.round(MOST_PAY * rate),
+    yours: yours && (typedPay.currency === currency ? typedPay.amount : rounded(rate, yours * rate)),
     setYours: (value: number | null) => {
       setTypedPay(value === null ? null : { amount: value, currency })
       setFriend(null)
@@ -95,7 +102,7 @@ function useStore(wire: Wire, href: string) {
     marked,
     isFriend,
     share: marked === null ? null : shareBelow(crowd.salaries, marked),
-    shareAddress: (withPay: boolean) => writeAddress({ ...view, pay: withPay ? yours : null }, only, text.code),
+    shareAddress: (withPay: boolean) => writeAddress({ ...view, currency, pay: withPay ? yours : null }, only, text.code),
     title,
     add,
     showAdded,

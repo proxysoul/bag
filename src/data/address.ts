@@ -5,19 +5,19 @@ import { type Catalog, type Choice, type Currency, type Filters, type Job, LEAST
 
 export type Period = 'month' | 'year'
 export type Tax = 'before' | 'after'
-export type View = { filters: Filters; period: Period; tax: Tax; currency: Currency; added: boolean; pay: number | null }
-
-export const CURRENCIES: Currency[] = ['kr', 'eur', 'usd']
+export type View = { filters: Filters; period: Period; tax: Tax; currency: Currency | null; added: boolean; pay: number | null }
 
 const known = (options: Choice[], key: string | null) => options.find((option) => option.key === key)?.key ?? null
 
-export function readAddress(href: string, catalog: Catalog): View {
+export function readAddress(href: string, catalog: Catalog, home: Currency) {
   const url = new URL(href, 'https://bag')
   const topic = topicOf(splitPath(url.pathname).path, catalog)
   const asked = url.searchParams
   const start = filtersOf(topic, catalog)
+  const currency = asked.get('cur')?.toUpperCase() ?? ''
   const pay = Math.round(Number(asked.get('pay')))
   return {
+    currency: currency in catalog.rates ? currency : home,
     filters: {
       ...start,
       query: start.job ? start.query : (asked.get('q') ?? ''),
@@ -26,9 +26,8 @@ export function readAddress(href: string, catalog: Catalog): View {
       band: BANDS.find((band) => String(band.from) === asked.get('years'))?.key ?? null,
       year: Number(asked.get('year')) || null,
     },
-    period: asked.get('per') === 'year' ? 'year' : 'month',
-    tax: asked.get('tax') === 'after' ? 'after' : 'before',
-    currency: CURRENCIES.find((currency) => currency === asked.get('cur')) ?? 'kr',
+    period: (asked.get('per') === 'year' ? 'year' : 'month') as Period,
+    tax: (asked.get('tax') === 'after' ? 'after' : 'before') as Tax,
     added: asked.get('added') === '1',
     pay: pay >= LEAST_PAY && pay <= MOST_PAY ? pay : null,
   }
@@ -44,7 +43,7 @@ export function writeAddress({ filters, period, tax, currency, added, pay }: Vie
   if (filters.year) asked.set('year', String(filters.year))
   if (period === 'year') asked.set('per', period)
   if (tax === 'after') asked.set('tax', tax)
-  if (currency !== 'kr') asked.set('cur', currency)
+  if (currency) asked.set('cur', currency.toLowerCase())
   if (added) asked.set('added', '1')
   if (pay) asked.set('pay', String(Math.round(pay)))
   const query = asked.toString()

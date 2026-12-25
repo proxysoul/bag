@@ -1,17 +1,20 @@
+import { CurrencySwitch } from '@/components/currency-switch'
 import { Keep } from '@/components/keep'
 import { LineUp } from '@/components/line-up'
 import { OfficialSource } from '@/components/official-source'
 import { Rolling } from '@/components/rolling'
 import { Segmented } from '@/components/segmented'
 import { YourSalary } from '@/components/your-salary'
-import { CURRENCIES, type Period, type Tax } from '@/data/address'
+import type { Period, Tax } from '@/data/address'
 import { useSalaries } from '@/data/store'
-import { SIGNS } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { useText } from '@/strings/language'
+
+const LONG = 10
 
 export function Answer() {
   const text = useText()
-  const { answer, share, isFriend, convert, period, setPeriod, tax, setTax, currency, setCurrency, money } = useSalaries()
+  const { answer, share, isFriend, convert, period, setPeriod, tax, setTax, money } = useSalaries()
   const { summary, crowd, officialNow, written, pay, lower, upper } = answer
   const periods: { key: Period; label: string }[] = [
     { key: 'month', label: text.month },
@@ -21,7 +24,6 @@ export function Answer() {
     { key: 'before', label: text.before },
     { key: 'after', label: text.after },
   ]
-  const currencies = CURRENCIES.map((key) => ({ key, label: SIGNS[key] }))
 
   return (
     <section className="grid gap-x-16 gap-y-12 lg:grid-cols-[20rem_minmax(0,1fr)]">
@@ -41,7 +43,14 @@ export function Answer() {
             </>
           )}
         </p>
-        <Rolling value={convert(pay)} format={money.full} className="mt-0.5 block text-5xl font-semibold tracking-tight" />
+        <Rolling
+          value={convert(pay)}
+          format={money.full}
+          className={cn(
+            'mt-0.5 block text-5xl leading-12 font-semibold tracking-tight whitespace-nowrap',
+            money.full(convert(pay)).length > LONG && 'max-sm:text-[2.6rem]',
+          )}
+        />
         <p className="mt-2 min-h-5 text-sm">{lower && upper ? text.half(money.first(convert(lower)), money.full(convert(upper))) : ''}</p>
         {written && officialNow && (
           <p className="mt-3 flex items-center gap-2 text-sm whitespace-nowrap">
@@ -56,7 +65,7 @@ export function Answer() {
           <Segmented options={periods} value={period} onChange={setPeriod} />
           <Segmented options={taxes} value={tax} onChange={setTax} />
           <div className="col-span-full">
-            <Segmented options={currencies} value={currency} onChange={setCurrency} />
+            <CurrencySwitch />
           </div>
         </div>
         <div className="mt-6">

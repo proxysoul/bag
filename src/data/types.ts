@@ -23,8 +23,10 @@ export type Official = {
   line: number[]
 }
 
-export type Currency = 'kr' | 'eur' | 'usd'
-export type Rates = { eur: number; usd: number }
+export type Currency = string
+export type Rates = Record<Currency, number>
+
+export const KRONA: Currency = 'SEK'
 
 type Source = { name: string; url: string }
 
@@ -38,10 +40,11 @@ export type Wire = {
   official: [job: number, year: number, p10: number | null, lower: number | null, middle: number, upper: number | null, p90: number | null][]
   source: Source | null
   rates: Rates
+  home: Currency
   added: AddedRow[] | null
 }
 
-export type Catalog = Omit<Wire, 'rows' | 'official' | 'jobs' | 'added'> & { jobs: Job[]; salaries: Salary[]; official: Official[] }
+export type Catalog = Omit<Wire, 'rows' | 'official' | 'jobs' | 'added' | 'home'> & { jobs: Job[]; salaries: Salary[]; official: Official[] }
 
 export const ALL_JOBS = -1
 

@@ -1,27 +1,55 @@
-import { waitUntil } from 'cloudflare:workers'
-import type { Rates } from '@/data/types'
+import { z } from 'zod'
+import countries from '@/data/countries.json'
+import { KRONA, type Rates } from '@/data/types'
 
-const SOURCE = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'
-const FRESH = 6 * 60 * 60 * 1_000
+const BANK = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'
+const LIST = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/sek.json'
+const PRECISION = 6
 
-export type StoredRates = Rates & { checked_at: number }
+const CODES = new Set(Object.values(countries))
+const listSchema = z.object({ date: z.string(), sek: z.record(z.string(), z.number()) })
 
-async function refresh(db: D1Database) {
-  const response = await fetch(SOURCE)
-  if (!response.ok) return
-  const table = await response.text()
-  const perEuro = (currency: string) => Number(table.match(new RegExp(`currency='${currency}' rate='([\\d.]+)'`))?.[1])
+type Day = { day: string; rates: Rates }
+
+const clean = (rates: [code: string, rate: number][]): Rates =>
+  Object.fromEntries(
+    rates.filter(([code, rate]) => CODES.has(code) && Number.isFinite(rate) && rate > 0).map(([code, rate]) => [code, Number(rate.toPrecision(PRECISION))]),
+  )
+
+async function get(url: string) {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`)
+  return response
+}
+
+async function fromBank(): Promise<Day> {
+  const table = await (await get(BANK)).text()
+  const perEuro = new Map([...table.matchAll(/currency='([A-Z]{3})' rate='([\d.]+)'/g)].map(([, code, rate]) => [code, Number(rate)]))
   const day = table.match(/time='(\d{4}-\d{2}-\d{2})'/)?.[1]
-  const krona = perEuro('SEK')
-  const dollar = perEuro('USD')
-  if (!day || !(krona > 0) || !(dollar > 0)) return
+  const krona = perEuro.get(KRONA)
+  if (!day || !krona) throw new Error('No krona in the bank table')
+  return { day, rates: clean([['EUR', 1 / krona], ...[...perEuro].map(([code, rate]): [string, number] => [code, rate / krona])]) }
+}
+
+async function fromList(): Promise<Day> {
+  const { date, sek } = listSchema.parse(await (await get(LIST)).json())
+  return { day: date, rates: clean(Object.entries(sek).map(([code, rate]) => [code.toUpperCase(), rate])) }
+}
+
+const orNothing = (error: unknown) => {
+  console.error(error)
+  return null
+}
+
+export async function refreshRates(db: D1Database) {
+  const [bank, list] = await Promise.all([fromBank().catch(orNothing), fromList().catch(orNothing)])
+  if (!bank && !list) return
+  const kept = await db.prepare('SELECT rates FROM exchange').first<{ rates: string }>()
+  const rates = { ...(kept && readRates(kept.rates)), ...list?.rates, ...bank?.rates, [KRONA]: 1 }
   await db
-    .prepare('UPDATE rates SET day = ?, eur = ?, usd = ?, checked_at = ?')
-    .bind(day, 1 / krona, dollar / krona, Date.now())
+    .prepare('UPDATE exchange SET rates = ?, bank_day = coalesce(?, bank_day), list_day = coalesce(?, list_day), checked_at = ?')
+    .bind(JSON.stringify(rates), bank?.day ?? null, list?.day ?? null, Date.now())
     .run()
 }
 
-export function keepFresh(db: D1Database, { checked_at, eur, usd }: StoredRates): Rates {
-  if (Date.now() - checked_at > FRESH) waitUntil(refresh(db))
-  return { eur, usd }
-}
+export const readRates = (stored: string) => JSON.parse(stored) as Rates

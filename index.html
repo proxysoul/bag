@@ -8,7 +8,17 @@
     <link rel="stylesheet" href="/src/index.css" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script>
-      if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme
+      {
+        const root = document.documentElement
+        const { theme, currency } = localStorage
+        if (theme) root.dataset.theme = theme
+        const address = new URL(location.href)
+        if (currency && currency !== root.dataset.currency && !address.searchParams.has('cur')) {
+          address.searchParams.set('cur', currency.toLowerCase())
+          root.hidden = true
+          location.replace(address)
+        }
+      }
     </script>
     <title>bag</title>
   </head>

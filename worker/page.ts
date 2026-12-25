@@ -3,9 +3,11 @@ import { readAddress, writeAddress } from '@/data/address'
 import { answerOf, rateOf } from '@/data/answer'
 import { cardOf } from '@/data/card-address'
 import { catalogOf, topicOf, withAdded } from '@/data/catalog'
+import { KRONA } from '@/data/types'
 import { moneyIn } from '@/lib/format'
 import { type Language, splitPath, strings } from '@/strings'
 import { added } from './added'
+import { homeCurrency } from './home'
 import { salaries } from './salaries'
 
 export async function page(request: Request, env: Env) {
@@ -16,12 +18,14 @@ export async function page(request: Request, env: Env) {
   const [shell, known] = await Promise.all([env.ASSETS.fetch(new URL('/', origin)), salaries.read(env.DB)])
   const base = catalogOf(known, text)
   const topic = topicOf(path, base)
-  const view = readAddress(pathname + search, base)
-  const wire = { ...known, added: view.added ? await added.read(env.DB) : null }
+  const home = homeCurrency(request, known.rates)
+  const view = readAddress(pathname + search, base, home)
+  const wire = { ...known, home, added: view.added ? await added.read(env.DB) : null }
   const catalog = wire.added ? withAdded(base, wire.added) : base
   const { label, searched, pay, only } = answerOf(catalog, view.filters, text)
-  const addressIn = (spoken: Language) => writeAddress(view, only, spoken)
-  const title = searched && pay ? text.pageTitle(label, moneyIn(language, view.currency).full(pay * rateOf(catalog.rates, view.currency))) : text.title
+  const addressIn = (spoken: Language) => writeAddress({ ...view, currency: view.currency === KRONA ? null : view.currency }, only, spoken)
+  const rate = rateOf(catalog.rates, view.currency)
+  const title = searched && pay ? text.pageTitle(label, moneyIn(language, view.currency, rate, 'month').full(pay * rate)) : text.title
   const tags = {
     'og:type': 'website',
     'og:site_name': text.name,
@@ -35,12 +39,15 @@ export async function page(request: Request, env: Env) {
 
   const headers = new Headers(shell.headers)
   headers.set('vary', 'accept-language')
+  headers.set('cache-control', 'private, no-cache')
+  headers.delete('etag')
   const found = topic !== null || path === '/'
 
   return new HTMLRewriter()
     .on('html', {
       element: (element) => {
         element.setAttribute('lang', language)
+        element.setAttribute('data-currency', view.currency)
       },
     })
     .on('title', {

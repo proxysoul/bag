@@ -6,7 +6,7 @@ import { Pick } from '@/components/pick'
 import { CheckIcon } from '@/components/ui/check'
 import { XIcon } from '@/components/ui/x'
 import { useSalaries } from '@/data/store'
-import { MOST_PAY, MOST_YEARS } from '@/data/types'
+import { KRONA, MOST_PAY, MOST_YEARS } from '@/data/types'
 import { useNewSalary } from '@/data/use-new-salary'
 import { useText } from '@/strings/language'
 
@@ -60,7 +60,7 @@ export function AddForm({ onClose, onAdded }: Props) {
       <Cell label={text.addYears}>
         <NumberField className={box} most={MOST_YEARS} value={draft.years} onChange={(years) => set({ years })} />
       </Cell>
-      <Cell label={currency === 'kr' ? text.addPay : `${text.addPay}, kr`}>
+      <Cell label={currency === KRONA ? text.addPay : `${text.addPay}, kr`}>
         <NumberField className={box} most={MOST_PAY} value={draft.amount} onChange={(amount) => set({ amount })} />
       </Cell>
       <p className="h-5 text-sm text-mark">{state === 'busy' ? text.busy : state === 'failed' && text.failed}</p>

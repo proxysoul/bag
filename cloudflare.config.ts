@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { bindings, defineConfig, exports } from 'cf/config'
+import { bindings, defineConfig, exports, triggers } from 'cf/config'
 import { z } from 'zod'
 
 const LOCAL_DATABASE = '00000000-0000-4000-8000-000000000001'
@@ -29,6 +29,7 @@ export default defineConfig({
       ROOM: bindings.durableObject({ worker: 'bag', exportName: 'Room' }),
       ADD_LIMIT: bindings.rateLimit({ namespace: '5199', simple: { limit: 4, period: 60 } }),
     },
+    triggers: [triggers.scheduled({ schedule: '23 */6 * * *' })],
     exports: { Room: exports.durableObject({ storage: 'sqlite' }) },
   },
 })

@@ -6,7 +6,8 @@ import { answerOf, converter, rateOf, type Spot, spotsOf } from '@/data/answer'
 import { readCard, type Shape } from '@/data/card-address'
 import { catalogOf, withAdded } from '@/data/catalog'
 import { shareBelow } from '@/data/stats'
-import { moneyIn } from '@/lib/format'
+import { type Currency, KRONA } from '@/data/types'
+import { moneyIn, signOf } from '@/lib/format'
 import { LOGO } from '@/lib/logo'
 import { splitPath, strings } from '@/strings'
 import { added } from './added'
@@ -24,6 +25,24 @@ const MARK = '#c2410c'
 const DARK = '#1f4fa3'
 const SOFT = '#b4caef'
 const GREY = '#a9b0b8'
+
+const GAP = 72
+const ROOMY = 6
+
+const widthOf = (character: string) => (/[A-Z]/.test(character) ? 0.8 : /[\s.,]/.test(character) ? 0.28 : 0.56)
+const fit = (value: string, most: number, room: number) =>
+  Math.min(
+    most,
+    Math.floor(
+      room /
+        Math.max(
+          1,
+          [...value].reduce((sum, character) => sum + widthOf(character), 0),
+        ),
+    ),
+  )
+
+const drawnSign = (sign: string, currency: Currency) => (/^[A-Za-z$£¥€]+$/.test(sign) ? sign : currency)
 
 const fontOf = async (source: string) => (await fetch(source)).arrayBuffer()
 
@@ -48,16 +67,20 @@ export async function card(request: Request, env: Env, context: ExecutionContext
   const { shape, address } = readCard(url)
   const text = strings[splitPath(address.split('?')[0]).language ?? 'sv']
   const base = catalogOf(await salaries.read(env.DB), text)
-  const { filters, period, tax, currency, added: showAdded, pay: mine } = readAddress(address, base)
+  const { filters, period, tax, currency, added: showAdded, pay: mine } = readAddress(address, base, KRONA)
   const catalog = showAdded ? withAdded(base, await added.read(env.DB)) : base
   const answer = answerOf(catalog, filters, text)
-  const { convert } = converter(period, tax, rateOf(catalog.rates, currency))
-  const money = moneyIn(text.code, currency)
+  const rate = rateOf(catalog.rates, currency)
+  const { convert } = converter(period, tax, rate)
+  const money = moneyIn(text.code, currency, rate, period, drawnSign(signOf(text.code, currency), currency))
   const { written, pay, lower, upper, line, searched, label, place, officialNow, crowd } = answer
   const spots = spotsOf(line, mine)
   const most = Math.max(1, ...spots.map((spot) => spot.pay))
   const { width, height, pad, column, bars } = SIZES[shape]
   const tall = shape === 'tall'
+  const normalPay = money.full(convert(pay))
+  const minePay = mine ? money.full(convert(mine)) : ''
+  const both = tall ? fit(normalPay + minePay, 84, column - GAP) : Math.min(fit(normalPay, 62, column), fit(minePay, 62, column))
   const room = bars.text * (HEAD * 2 + 1.1)
   const each = (bars.width - bars.gap * (spots.length - 1)) / Math.max(spots.length, 1)
   const fillOf = (spot: Spot) => (spot.mine ? MARK : !written ? GREY : spot.middle ? DARK : SOFT)
@@ -100,14 +123,14 @@ export async function card(request: Request, env: Env, context: ExecutionContext
       >
         <div style={{ display: 'flex', flexDirection: 'column', width: column }}>
           <span style={{ fontSize: tall ? 64 : 46, fontWeight: 600, letterSpacing: -1.5, lineHeight: 1.1 }}>{heading}</span>
-          <div style={{ display: 'flex', flexDirection: mine && !tall ? 'column' : 'row', gap: tall ? 72 : 14, marginTop: tall ? 44 : 26 }}>
+          <div style={{ display: 'flex', flexDirection: mine && !tall ? 'column' : 'row', gap: tall ? GAP : 14, marginTop: tall ? 44 : 26 }}>
             <Figure
               label={written || !officialNow ? text.normal : `${text.officialPay}, ${text.scb} ${officialNow.year}`}
-              value={money.full(convert(pay))}
-              size={mine ? (tall ? 84 : 62) : tall ? 116 : 92}
+              value={normalPay}
+              size={mine ? both : fit(normalPay, tall ? 116 : 92, column)}
               colour={INK}
             />
-            {mine && <Figure label={text.cardMine} value={money.full(convert(mine))} size={tall ? 84 : 62} colour={MARK} />}
+            {mine && <Figure label={text.cardMine} value={minePay} size={both} colour={MARK} />}
           </div>
           <span style={{ marginTop: tall ? 26 : 14, fontSize: tall ? 32 : 25, color: mine ? MARK : INK }}>
             {mine ? text.cardBelow(shareBelow(crowd.salaries, mine)) : lower && upper ? text.half(money.first(convert(lower)), money.full(convert(upper))) : ''}
@@ -119,7 +142,7 @@ export async function card(request: Request, env: Env, context: ExecutionContext
           {spots.map((spot) => (
             <div key={spot.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: each, color: spot.mine ? MARK : INK }}>
               <span style={{ fontSize: bars.text, fontWeight: 600 }}>
-                {tall && period === 'month' ? money.amount(convert(spot.pay)) : money.short(convert(spot.pay))}
+                {tall && period === 'month' && money.amount(convert(pay)).length <= ROOMY ? money.amount(convert(spot.pay)) : money.short(convert(spot.pay))}
               </span>
               <Person size={bars.text * HEAD} fill={spot.mine ? MARK : INK} />
               <div

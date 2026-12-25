@@ -19,11 +19,15 @@ addEventListener('vite:preloadError', () => {
   location.reload()
 })
 
-const wire = JSON.parse(element('wire').textContent) as Wire
+function start() {
+  const wire = JSON.parse(element('wire').textContent) as Wire
+  hydrateRoot(
+    element('root'),
+    <StrictMode>
+      <Root wire={wire} href={location.pathname + location.search} language={document.documentElement.lang as Language} />
+    </StrictMode>,
+  )
+}
 
-hydrateRoot(
-  element('root'),
-  <StrictMode>
-    <Root wire={wire} href={location.pathname + location.search} language={document.documentElement.lang as Language} />
-  </StrictMode>,
-)
+const isLeaving = document.documentElement.hidden
+if (!isLeaving) start()

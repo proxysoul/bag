@@ -5,7 +5,7 @@ const EVERYTHING: Filters = { query: '', job: null, field: null, region: null, b
 
 const named = (choices: Choice[], names: Record<string, string | undefined>) => choices.map(({ key, label }) => ({ key, label: names[key] ?? label }))
 
-export const catalogOf = ({ rows, official, jobs, fields, regions, source, rates }: Omit<Wire, 'added'>, text: Strings): Catalog => ({
+export const catalogOf = ({ rows, official, jobs, fields, regions, source, rates }: Omit<Wire, 'added' | 'home'>, text: Strings): Catalog => ({
   source,
   rates,
   jobs: jobs.map(({ english, label, ...job }) =>

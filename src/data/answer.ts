@@ -10,7 +10,7 @@ const MONTHS = 12
 
 export type JobRow = { place: number; job: Job; summary: Summary; official: Official | null }
 
-export const rateOf = (rates: Rates, currency: Currency) => (currency === 'kr' ? 1 : rates[currency])
+export const rateOf = (rates: Rates, currency: Currency) => rates[currency] ?? 1
 
 export const converter = (period: Period, tax: Tax, rate: number) => {
   const inPeriod = (month: number) => (period === 'year' ? month * MONTHS : month) * rate
