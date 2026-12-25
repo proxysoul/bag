@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "tsBuildInfoFile": "node_modules/.tmp/worker.tsbuildinfo",
+    "lib": [
+      "ESNext"
+    ],
+    "types": [
+      "./.cloudflare/types/index.d.ts",
+      "node"
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@db/*": [
+        "./db/*"
+      ]
+    }
+  },
+  "include": [
+    "worker",
+    "cloudflare.config.ts",
+    "vite.config.ts"
+  ]
+}

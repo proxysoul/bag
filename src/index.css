@@ -1,0 +1,82 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--accent);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--mark);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--foreground);
+  --color-mark: var(--mark);
+  --color-hero: var(--hero);
+  --color-chart: var(--chart);
+  --color-chart-soft: var(--chart-soft);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --font-sans: var(--face);
+}
+
+:root {
+  color-scheme: light dark;
+  --face: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --radius: 8px;
+  --background: light-dark(#ffffff, #121315);
+  --foreground: light-dark(#17191c, #eceef0);
+  --hero: light-dark(#eef3fb, #171b22);
+  --card: light-dark(#ffffff, #191b1e);
+  --popover: light-dark(#ffffff, #1f2225);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --accent: light-dark(#f1f3f4, #24272b);
+  --muted-foreground: light-dark(#62686e, #9aa1a8);
+  --border: light-dark(#e2e5e7, #2c3034);
+  --chart: light-dark(#1f4fa3, #86aef0);
+  --chart-soft: light-dark(#b4caef, #2f4a78);
+  --mark: light-dark(#c2410c, #ff9b61);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+  }
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-synthesis: none;
+  }
+  button,
+  a {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  :focus-visible {
+    outline: 1px solid var(--foreground);
+    outline-offset: 3px;
+  }
+  input:focus-visible,
+  [data-slot$='content']:focus-visible {
+    outline: none;
+  }
+}

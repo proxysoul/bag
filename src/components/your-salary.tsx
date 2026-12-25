@@ -1,0 +1,17 @@
+import { NumberField } from '@/components/number-field'
+import { useSalaries } from '@/data/store'
+import { cn } from '@/lib/utils'
+import { text } from '@/strings'
+
+export function YourSalary({ className }: { className?: string }) {
+  const { yours, setYours } = useSalaries()
+  return (
+    <label className={cn('grid gap-1.5 text-sm', className)}>
+      <span className="text-muted-foreground">{text.yours}</span>
+      <span className="flex h-11 items-center gap-2 rounded-md border bg-card px-4 transition-colors focus-within:border-mark">
+        <NumberField className="flex-1 text-base text-mark md:text-base" most={999_999} value={yours} onChange={setYours} />
+        <span className="text-muted-foreground">{text.currency}</span>
+      </span>
+    </label>
+  )
+}

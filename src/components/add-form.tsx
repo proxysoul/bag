@@ -1,0 +1,57 @@
+import type { FormEvent, ReactNode } from 'react'
+import { CheckIcon } from '@/components/ui/check'
+import { XIcon } from '@/components/ui/x'
+import { IconButton } from '@/components/lively'
+import { JobField } from '@/components/job-field'
+import { NumberField } from '@/components/number-field'
+import { Pick } from '@/components/pick'
+import { useSalaries } from '@/data/store'
+import { useNewSalary } from '@/data/use-new-salary'
+import { text } from '@/strings'
+
+const box = 'h-10 w-full rounded-md border bg-card px-3 text-sm transition-colors focus:border-foreground focus-visible:border-foreground data-[size=default]:h-10 md:text-sm dark:bg-card dark:hover:bg-card'
+
+const Cell = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="grid min-w-0 gap-1.5">
+    <span className="truncate text-xs text-muted-foreground">{label}</span>
+    {children}
+  </div>
+)
+
+type Props = { onClose: () => void; onAdded: () => void }
+
+export function AddForm({ onClose, onAdded }: Props) {
+  const { catalog } = useSalaries()
+  const { draft, set, setTitle, ready, state, send } = useNewSalary()
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (await send()) onAdded()
+  }
+
+  return (
+    <form onSubmit={submit} className="grid items-end gap-4 sm:grid-cols-2 sm:*:first:col-span-2">
+      <Cell label={text.job}>
+        <JobField className={box} hint="" value={draft.title} onChange={(job) => setTitle(job?.label ?? '')} onNew={setTitle} />
+      </Cell>
+      <Cell label={text.field}>
+        <Pick className={box} value={draft.field} options={catalog.fields} onChange={(field) => set({ field })} />
+      </Cell>
+      <Cell label={text.region}>
+        <Pick className={box} value={draft.region} options={catalog.regions} onChange={(region) => set({ region })} />
+      </Cell>
+      <Cell label={text.addYears}>
+        <NumberField className={box} most={60} value={draft.years} onChange={(years) => set({ years })} />
+      </Cell>
+      <Cell label={state === 'failed' ? text.failed : text.addPay}>
+        <NumberField className={box} most={999_999} value={draft.amount} onChange={(amount) => set({ amount })} />
+      </Cell>
+      <div className="flex gap-2 sm:col-span-2">
+        <IconButton type="submit" icon={CheckIcon} disabled={!ready || state === 'sending'} className="h-10 flex-1">
+          {text.send}
+        </IconButton>
+        <IconButton type="button" variant="ghost" size="icon" icon={XIcon} title={text.close} className="size-10" onClick={onClose} />
+      </div>
+    </form>
+  )
+}

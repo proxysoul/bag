@@ -1,0 +1,69 @@
+import { Add } from '@/components/add'
+import { Answer } from '@/components/answer'
+import { Filter } from '@/components/filters'
+import { Here } from '@/components/here'
+import { Privacy } from '@/components/privacy'
+import { SearchField } from '@/components/search-field'
+import { Tables } from '@/components/tables'
+import { Visitors } from '@/components/visitors'
+import { Trends } from '@/components/trends'
+import { useViewers } from '@/live/use-viewers'
+import { text } from '@/strings'
+
+const filter =
+  'bg-card px-3 max-lg:w-full max-lg:gap-1.5 max-lg:px-2.5 max-lg:text-[0.8125rem] max-lg:data-[size=default]:h-11 lg:rounded-md lg:border-0 lg:bg-transparent lg:hover:bg-accent lg:data-[size=default]:h-11 dark:lg:bg-transparent dark:lg:hover:bg-accent'
+
+export function App() {
+  const viewers = useViewers()
+
+  return (
+    <div className="isolate overflow-x-clip">
+      <div className="mx-auto max-w-6xl px-5 lg:px-8">
+        <header className="flex h-18 items-center gap-3">
+          <span className="text-xl font-semibold tracking-tight">{text.name}</span>
+          <div className="ml-auto flex items-center gap-4 lg:gap-6">
+            <Here viewers={viewers} />
+            <Add />
+          </div>
+        </header>
+  
+        <h1 className="pt-12 text-4xl font-semibold tracking-tight text-balance lg:pt-20 lg:text-6xl">{text.title}</h1>
+  
+        <div className="sticky top-3 z-10 mt-6 rounded-xl border bg-card shadow-[0_6px_24px_-12px_rgb(20_40_80/0.35)] transition-colors focus-within:border-foreground/50 lg:mt-9 lg:flex lg:items-center lg:pr-2">
+          <SearchField className="h-14 lg:h-15 lg:flex-1" />
+          <div className="hidden gap-1 lg:flex">
+            <Filters />
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 lg:hidden">
+          <Filters />
+        </div>
+  
+        <main className="grid gap-16 lg:gap-20">
+          <div className="relative pt-10 pb-12 lg:pt-14 lg:pb-16">
+            <div className="absolute inset-x-[-100vmax] -top-[100rem] bottom-0 -z-10 border-b bg-hero" />
+            <Answer />
+          </div>
+          <Trends />
+          <Tables />
+          <div id="visitors">
+            <Visitors viewers={viewers} />
+          </div>
+        </main>
+  
+        <footer className="mt-16 flex h-20 items-center border-t">
+          <Privacy className="-ml-3 font-normal text-muted-foreground" />
+        </footer>
+      </div>
+    </div>
+  )
+}
+
+const Filters = () => (
+  <>
+    <Filter icon name="field" className={filter} />
+    <Filter icon name="region" className={filter} />
+    <Filter icon name="band" className={filter} />
+    <Filter icon name="year" className={filter} />
+  </>
+)

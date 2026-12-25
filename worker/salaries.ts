@@ -1,0 +1,66 @@
+import { fromSubmission, jobKey, monthlySek, toSql, type SqlRow } from '../db/rows.ts'
+import { FIELDS, REGIONS, submissionSchema, type Field, type Region, type Salary } from '../db/schema.ts'
+import type { Job, Wire } from '../src/data/types.ts'
+import { sampleRows } from './sample.ts'
+
+type Now = Pick<Salary, 'id' | 'source' | 'posted_month' | 'monthly_sek' | 'job_key' | 'job_title' | 'field' | 'region' | 'years_experience'>
+type Past = Pick<Salary, 'amount' | 'currency' | 'period'> & {
+  salary_id: string
+  year: number | null
+  years_experience: number | null
+  job_title: string | null
+}
+
+const choices = (labels: Record<string, string>) => Object.entries(labels).map(([key, label]) => ({ key, label }))
+
+export async function readSalaries(db: D1Database): Promise<Wire> {
+  const [stored, history] = await db.batch([
+    db.prepare(
+      'SELECT id, source, posted_month, monthly_sek, job_key, job_title, field, region, years_experience FROM salaries WHERE monthly_sek IS NOT NULL ORDER BY posted_month, id',
+    ),
+    db.prepare('SELECT salary_id, year, years_experience, amount, currency, period, job_title FROM salary_history WHERE year IS NOT NULL ORDER BY salary_id, step'),
+  ])
+  const real = stored.results as Now[]
+  const sample = !real.some((row) => row.source === 'reddit')
+  const now = sample ? [...sampleRows(), ...real] : real
+  const past = Map.groupBy(history.results as Past[], (entry) => entry.salary_id)
+
+  const jobs: Job[] = []
+  const places = new Map<string, number>()
+  const jobAt = (key: string, label: string, field: Field) => {
+    const known = places.get(key)
+    if (known !== undefined) return known
+    places.set(key, jobs.length)
+    return jobs.push({ key, label, field }) - 1
+  }
+  const regions = choices(REGIONS)
+  const regionAt = (region: Region | null) => regions.findIndex(({ key }) => key === region)
+
+  for (const row of now) jobAt(row.job_key, row.job_title, row.field)
+  const rows: Wire['rows'] = now.flatMap((row, person) => {
+    const region = regionAt(row.region)
+    const year = Number(row.posted_month.slice(0, 4))
+    const earlier = (past.get(row.id) ?? []).flatMap((entry): Wire['rows'] => {
+      const amount = monthlySek(entry)
+      if (!amount || !entry.year || entry.year >= year) return []
+      const job = entry.job_title ? jobAt(jobKey(entry.job_title), entry.job_title, row.field) : jobAt(row.job_key, row.job_title, row.field)
+      return [[person, job, region, entry.years_experience, amount, String(entry.year), 0]]
+    })
+    return [...earlier, [person, jobAt(row.job_key, row.job_title, row.field), region, row.years_experience, row.monthly_sek!, row.posted_month, 1]]
+  })
+
+  return { sample, jobs, fields: choices(FIELDS), regions, rows }
+}
+
+const insert = (db: D1Database, table: string, row: SqlRow) => {
+  const columns = Object.keys(row)
+  return db.prepare(`INSERT INTO ${table} (${columns}) VALUES (${columns.map(() => '?')})`).bind(...Object.values(row))
+}
+
+export async function saveSalary(db: D1Database, input: unknown) {
+  const checked = submissionSchema.safeParse(input)
+  if (!checked.success) return new Response(null, { status: 400 })
+  const { salary } = toSql(fromSubmission({ ...checked.data, history: [] }))
+  await insert(db, 'salaries', salary).run()
+  return new Response(null, { status: 201 })
+}
