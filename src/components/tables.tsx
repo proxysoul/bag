@@ -5,7 +5,7 @@ import { ArrowDown } from 'lucide-react'
 import { settle } from '@/lib/motion'
 import { Button } from '@/components/ui/button'
 import { useSalaries, type JobRow } from '@/data/store'
-import type { Salary } from '@/data/types'
+import type { Job, Salary } from '@/data/types'
 import { amount, day } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { text } from '@/strings'
@@ -93,9 +93,12 @@ function IndexTable<T>({ columns, rows, grid, first, idOf, marked, onOpen }: Tab
   )
 }
 
-const Name = ({ title, below }: { title: string; below: string }) => (
+const Name = ({ job, below }: { job: Job; below: string }) => (
   <>
-    <span className="block truncate text-[0.9375rem] font-medium">{title}</span>
+    <span className="block truncate text-[0.9375rem] font-medium">
+      {job.label}
+      {job.english && <span className="ml-2 text-sm font-normal text-muted-foreground max-md:hidden">{job.english}</span>}
+    </span>
     <span className="block truncate text-xs text-muted-foreground md:hidden">{below}</span>
   </>
 )
@@ -155,7 +158,7 @@ export function Tables() {
               key: 'job',
               label: text.job,
               sort: (a, b) => names(a.job.label, b.job.label),
-              cell: ({ job, summary }) => <Name title={job.label} below={`${fieldOf(job.field)} · ${text.peopleCount(summary.count)}`} />,
+              cell: ({ job, summary }) => <Name job={job} below={[job.english, summary.count > 0 && text.peopleCount(summary.count)].filter(Boolean).join(' · ')} />,
             },
             {
               key: 'field',
@@ -209,7 +212,7 @@ export function Tables() {
               key: 'job',
               label: text.job,
               sort: (a, b) => names(jobOf(a).label, jobOf(b).label),
-              cell: (salary) => <Name title={jobOf(salary).label} below={`${regionOf(salary)} · ${yearsOf(salary)} · ${day(salary.date)}`} />,
+              cell: (salary) => <Name job={jobOf(salary)} below={`${regionOf(salary)} · ${yearsOf(salary)} · ${day(salary.date)}`} />,
             },
             { key: 'region', label: text.region, wide: true, sort: (a, b) => names(regionOf(a), regionOf(b)), cell: (salary) => <span className={quiet}>{regionOf(salary)}</span> },
             { key: 'years', label: text.years, wide: true, right: true, sort: (a, b) => (a.years ?? -1) - (b.years ?? -1), cell: yearsOf },

@@ -18,7 +18,7 @@ export const en = {
   latest: 'Now',
   anyField: 'All work',
   anyRegion: 'All of Sweden',
-  anyExperience: 'All years at work',
+  anyExperience: 'Years at work',
   clear: 'Clear',
   normal: 'Normal pay',
   usual: 'Half earn',

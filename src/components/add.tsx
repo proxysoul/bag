@@ -7,7 +7,7 @@ import { text } from '@/strings'
 const AddDialog = lazy(() => import('@/components/add-dialog'))
 
 export const Add = () => (
-  <Opener icon={PlusIcon} dialog={AddDialog} skeleton={<AddSkeleton />}>
+  <Opener className="max-sm:px-3" icon={PlusIcon} dialog={AddDialog} skeleton={<AddSkeleton />}>
     {text.add}
   </Opener>
 )

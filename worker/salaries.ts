@@ -2,7 +2,7 @@ import { fromSubmission, jobKey, monthlySek, toSql, type SqlRow } from '../db/ro
 import { FIELDS, REGIONS, submissionSchema, type Field, type OfficialPay, type Region, type Salary } from '../db/schema.ts'
 import { ALL_JOBS, LEAST_PAY, MOST_PAY, MOST_YEARS, type Job, type NewSalary, type Wire } from '../src/data/types.ts'
 
-type Now = Pick<Salary, 'id' | 'posted_month' | 'monthly_sek' | 'job_key' | 'job_title' | 'field' | 'region' | 'years_experience'>
+type Now = Pick<Salary, 'id' | 'posted_month' | 'monthly_sek' | 'job_key' | 'job_title' | 'job_title_en' | 'field' | 'region' | 'years_experience'>
 type Past = Pick<Salary, 'amount' | 'currency' | 'period'> & {
   salary_id: string
   year: number | null
@@ -27,7 +27,7 @@ export function readSalaries(db: D1Database) {
 async function loadSalaries(db: D1Database): Promise<Wire> {
   const [stored, history, scb] = await db.batch([
     db.prepare(
-      'SELECT id, posted_month, monthly_sek, job_key, job_title, field, region, years_experience FROM salaries WHERE monthly_sek IS NOT NULL ORDER BY posted_month, id',
+      'SELECT id, posted_month, monthly_sek, job_key, job_title, job_title_en, field, region, years_experience FROM salaries WHERE monthly_sek IS NOT NULL ORDER BY posted_month, id',
     ),
     db.prepare('SELECT salary_id, year, years_experience, amount, currency, period, job_title FROM salary_history WHERE year IS NOT NULL ORDER BY salary_id, step'),
     db.prepare('SELECT * FROM official_pay WHERE year >= ? ORDER BY job_title, year').bind(SAME_METHOD_SINCE),
@@ -37,31 +37,31 @@ async function loadSalaries(db: D1Database): Promise<Wire> {
 
   const jobs: Job[] = []
   const places = new Map<string, number>()
-  const jobAt = (key: string, label: string, field: Field) => {
+  const jobAt = (key: string, label: string, english: string | null, field: Field) => {
     const known = places.get(key)
     if (known !== undefined) return known
     places.set(key, jobs.length)
-    return jobs.push({ key, label, field }) - 1
+    return jobs.push({ key, label, english, field }) - 1
   }
   const regions = choices(REGIONS)
   const regionAt = (region: Region | null) => regions.findIndex(({ key }) => key === region)
 
-  for (const row of now) jobAt(row.job_key, row.job_title, row.field)
+  for (const row of now) jobAt(row.job_key, row.job_title, row.job_title_en, row.field)
   const rows: Wire['rows'] = now.flatMap((row, person) => {
     const region = regionAt(row.region)
     const year = Number(row.posted_month.slice(0, 4))
     const earlier = (past.get(row.id) ?? []).flatMap((entry): Wire['rows'] => {
       const amount = monthlySek(entry)
       if (!amount || !entry.year || entry.year >= year) return []
-      const job = entry.job_title ? jobAt(jobKey(entry.job_title), entry.job_title, row.field) : jobAt(row.job_key, row.job_title, row.field)
+      const job = entry.job_title ? jobAt(jobKey(entry.job_title), entry.job_title, null, row.field) : jobAt(row.job_key, row.job_title, row.job_title_en, row.field)
       return [[person, job, region, entry.years_experience, amount, String(entry.year), 0]]
     })
-    return [...earlier, [person, jobAt(row.job_key, row.job_title, row.field), region, row.years_experience, row.monthly_sek!, row.posted_month, 1]]
+    return [...earlier, [person, jobAt(row.job_key, row.job_title, row.job_title_en, row.field), region, row.years_experience, row.monthly_sek!, row.posted_month, 1]]
   })
 
   const pay = scb.results as OfficialPay[]
   const official: Wire['official'] = pay.map((entry) => [
-    entry.job_key === ALL ? ALL_JOBS : jobAt(entry.job_key, entry.job_title, entry.field),
+    entry.job_key === ALL ? ALL_JOBS : jobAt(entry.job_key, entry.job_title, entry.job_title_en, entry.field),
     entry.year,
     entry.p10_sek,
     entry.lower_sek,
@@ -86,7 +86,7 @@ export async function saveSalary(db: D1Database, input: unknown) {
   const inside = Number(amount) >= LEAST_PAY && Number(amount) <= MOST_PAY && Number(years) <= MOST_YEARS
   const checked = submissionSchema.safeParse({ job_title: job?.label, field: job?.field, region, years_experience: years, amount })
   if (!job || !inside || !checked.success) return new Response(null, { status: 400 })
-  const { salary } = toSql({ ...fromSubmission(checked.data), job_key: job.key })
+  const { salary } = toSql({ ...fromSubmission(checked.data), job_key: job.key, job_title_en: job.english })
   await insert(db, 'salaries', salary).run()
   kept = null
   return new Response(null, { status: 201 })

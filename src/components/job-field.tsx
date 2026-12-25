@@ -74,7 +74,9 @@ export function JobField({ value, hint, className, side = 'bottom', autoFocus, o
             <CommandEmpty className="px-2 py-1.5 text-left text-sm text-muted-foreground">{text.noJob}</CommandEmpty>
             {found.map((job) => (
               <CommandItem key={job.key} value={job.key} onSelect={() => choose(() => onChange(job))}>
-                <span className="truncate">{job.label}</span>
+                <span className="truncate">
+                  {job.label} <span className="text-muted-foreground">{job.english}</span>
+                </span>
                 <span className="ml-auto text-muted-foreground tabular-nums">{job.count || ''}</span>
               </CommandItem>
             ))}

@@ -78,6 +78,7 @@ function useStore(wire: Wire, path: string) {
   const label = only?.label ?? (filters.query.trim() || field?.label || (searched ? text.selection : text.everyone))
   const answer = {
     label,
+    english: only?.english ?? null,
     official,
     officialNow: (filters.year ? official.find((entry) => entry.year === filters.year) : official.at(-1)) ?? null,
     summary: summarize(salaries),

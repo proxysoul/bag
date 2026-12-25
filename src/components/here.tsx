@@ -40,8 +40,8 @@ export function Here({ viewers }: { viewers: Viewers | null }) {
         </>
       ) : (
         <>
-          <Skeleton className="h-4 w-18" />
-          <Skeleton className="ml-3 h-4 w-15 max-lg:hidden" />
+          <Skeleton className="h-4 w-18 bg-foreground/10" />
+          <Skeleton className="ml-3 h-4 w-15 bg-foreground/10 max-lg:hidden" />
         </>
       )}
     </a>

@@ -1,5 +1,5 @@
 export type Choice = { key: string; label: string }
-export type Job = Choice & { field: string }
+export type Job = Choice & { english: string | null; field: string }
 export type Band = 'b0' | 'b3' | 'b6' | 'b11' | 'b21'
 
 export type Salary = {

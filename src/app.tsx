@@ -23,7 +23,7 @@ export function App() {
       <div className="mx-auto max-w-6xl px-5 lg:px-8">
         <header className="flex h-18 items-center gap-3">
           <Logo />
-          <div className="ml-auto flex items-center gap-3 lg:gap-6">
+          <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:gap-6">
             <Here viewers={viewers} />
             <Add />
           </div>

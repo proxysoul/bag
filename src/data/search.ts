@@ -6,8 +6,11 @@ const EXACT = 1
 const STARTS = 2
 const PREFIXES = 3
 const INSIDE = 4
-const CLOSE = 5
+const SAME = 5
+const HELD = 5.25
+const CLOSE = 5.5
 const NONE = 99
+const WHOLE = 4
 
 type Entry = { names: string[]; tokens: string[] }
 
@@ -28,7 +31,7 @@ function entriesOf({ jobs, fields }: Catalog) {
   if (known) return known
   const kinds = new Map(fields.map((field) => [field.key, tokensOf(field.label)]))
   const made = jobs.map((job): Entry => {
-    const names = [job.label, ...((words as Record<string, string[]>)[job.key] ?? [])].map(plain)
+    const names = [job.label, job.english ?? '', ...((words as Record<string, string[]>)[job.key] ?? [])].map(plain).filter(Boolean)
     return { names, tokens: [...new Set([...names.flatMap((name) => name.split(' ')), ...(kinds.get(job.field) ?? [])])] }
   })
   entries.set(jobs, made)
@@ -74,7 +77,12 @@ export function rankOf(catalog: Catalog, typed: string): { rank: Rank; best: num
     if (asked.every((word) => known.some((token) => token.startsWith(word)))) return PREFIXES
     return asked.every((word) => known.some((token) => token.includes(word))) ? INSIDE : NONE
   }
+  const slips = slipsFor(query.length)
   const loose: Measure = (place, region) => {
+    const { names } = all[place]
+    if (names.some((name) => Math.abs(name.length - query.length) <= slips && distance(query, name) <= slips)) return SAME
+    const held = Math.max(0, ...names.filter((name) => name.length >= WHOLE && ` ${query} `.includes(` ${name} `)).map((name) => name.length))
+    if (held) return HELD - held / 1_000
     const known = region ? [...all[place].tokens, ...tokensOf(region)] : all[place].tokens
     const missed = asked.filter((word) => !known.some((token) => isClose(word, token))).length
     return missed < asked.length ? CLOSE + missed : NONE
@@ -94,7 +102,7 @@ export function rankOf(catalog: Catalog, typed: string): { rank: Rank; best: num
   return {
     rank: (place, region = '') => ranks.get(`${place}|${region}`) ?? NONE,
     best,
-    near: best === NONE ? 0 : Math.max(INSIDE, best),
+    near: best === NONE ? 0 : best <= INSIDE ? INSIDE : Math.max(CLOSE, best),
   }
 }
 

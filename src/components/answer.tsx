@@ -31,6 +31,7 @@ export function Answer() {
       <div>
         <p className="flex h-6 items-center gap-2 text-sm">
           <span className="truncate font-medium">{answer.label}</span>
+          {answer.english && <span className="truncate text-muted-foreground">{answer.english}</span>}
           <span className="whitespace-nowrap text-muted-foreground">{text.peopleCount(summary.count)}</span>
         </p>
         <p className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
