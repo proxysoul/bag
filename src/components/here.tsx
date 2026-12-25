@@ -3,6 +3,8 @@ import { EyeIcon } from '@/components/ui/eye'
 import { Rolling } from '@/components/rolling'
 import { useLively } from '@/components/lively'
 import type { Viewers } from '@/live/protocol'
+import { Stars } from '@/components/stars'
+import { tenth } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { text } from '@/strings'
 
@@ -24,6 +26,15 @@ export function Here({ viewers }: { viewers: Viewers | null }) {
     <a {...play} href="#visitors" className={cn('flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground transition-[color,opacity] hover:text-foreground', !viewers && 'opacity-0')}>
       <EyeIcon ref={ref} size={16} className="shrink-0" />
       <Rolling value={now} format={(value) => text.here(Math.round(value))} />
+      <span className="flex items-center gap-4 max-lg:hidden">
+        <Rolling value={viewers?.visits ?? 0} format={(value) => text.visitsSoFar(Math.round(value))} className="ml-3" />
+        {viewers?.score && (
+          <span className="flex items-center gap-2">
+            <Stars score={(viewers.score.data + viewers.score.app) / 2} size={15} />
+            <Rolling value={(viewers.score.data + viewers.score.app) / 2} format={tenth} className="proportional-nums" />
+          </span>
+        )}
+      </span>
     </a>
   )
 }

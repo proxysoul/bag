@@ -9,6 +9,7 @@ export const BANDS: { key: Band; from: number }[] = [
 ]
 
 export const ENOUGH = 5
+export const ENOUGH_FOR_YEAR = 10
 
 export const bandOf = (years: number | null) =>
   years === null ? undefined : BANDS.findLast((band) => years >= band.from)

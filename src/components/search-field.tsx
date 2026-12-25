@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { SearchIcon } from '@/components/ui/search'
 import { XIcon } from '@/components/ui/x'
 import { IconButton, useLively } from '@/components/lively'
@@ -15,7 +16,7 @@ export function SearchField({ className }: { className?: string }) {
     <label {...play} className={cn('flex h-12 items-center gap-3 px-4', className)}>
       <SearchIcon ref={ref} size={18} className="shrink-0 text-muted-foreground" />
       <Input
-        autoFocus
+        aria-label={text.searchHint}
         autoComplete="off"
         spellCheck={false}
         value={filters.query}

@@ -23,13 +23,14 @@ export function Filter({ name, icon, className }: { name: FilterName; icon?: boo
   const shared = { className, icon: icon ? ICONS[name] : undefined }
 
   if (name === 'field')
-    return <Pick {...shared} value={filters.field} any={text.anyField} options={catalog.fields} onChange={(field) => change({ field })} />
+    return <Pick {...shared} name={text.field} value={filters.field} any={text.anyField} options={catalog.fields} onChange={(field) => change({ field })} />
   if (name === 'region')
-    return <Pick {...shared} value={filters.region} any={text.anyRegion} options={catalog.regions} onChange={(region) => change({ region })} />
+    return <Pick {...shared} name={text.region} value={filters.region} any={text.anyRegion} options={catalog.regions} onChange={(region) => change({ region })} />
   if (name === 'band')
     return (
       <Pick
         {...shared}
+        name={text.years}
         value={filters.band}
         any={text.anyExperience}
         options={BANDS.map(({ key }) => ({ key, label: `${text.band[key]} ${text.yearsShort}` }))}
@@ -39,6 +40,7 @@ export function Filter({ name, icon, className }: { name: FilterName; icon?: boo
   return (
     <Pick
       {...shared}
+      name={text.date}
       value={filters.year ? String(filters.year) : null}
       any={text.latest}
       options={years.toReversed().map((year) => ({ key: String(year), label: String(year) }))}

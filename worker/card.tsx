@@ -4,6 +4,7 @@ import bold from '@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-60
 import { catalogOf, overviewOf, pathOf, topicOf, type Topic } from '@/data/catalog'
 import { lineUp } from '@/data/stats'
 import { amount, kronor } from '@/lib/format'
+import { LOGO } from '@/lib/logo'
 import { text } from '@/strings'
 import { readSalaries } from './salaries'
 
@@ -39,7 +40,15 @@ export async function card(request: Request, env: Env, context: ExecutionContext
   return ImageResponse.async(
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', padding: 64, boxSizing: 'border-box', background: '#eef3fb', color: INK, fontFamily: 'Schibsted' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 30 }}>
-        <span style={{ fontWeight: 600 }}>{text.name}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 48, fontWeight: 600, letterSpacing: -1 }}>
+          <svg width={72} height={72} viewBox={LOGO.box} fill="none">
+            <path d={LOGO.handle} stroke={LOGO.yellow} strokeWidth={LOGO.strap} />
+            <path d={LOGO.body} fill={LOGO.blue} />
+            <path d={LOGO.band} fill={LOGO.yellow} />
+            <path d={LOGO.front} stroke={LOGO.yellow} strokeWidth={LOGO.strap} />
+          </svg>
+          {text.name}
+        </div>
         <span style={{ color: QUIET }}>pay.example.com</span>
       </div>
       <div style={{ display: 'flex', flex: 1, alignItems: 'flex-end', justifyContent: 'space-between' }}>

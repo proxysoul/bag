@@ -19,7 +19,7 @@ const TAXES: { key: Tax; label: string }[] = [
 ]
 
 export function Answer() {
-  const { catalog, answer, yours, convert, period, setPeriod, tax, setTax } = useSalaries()
+  const { answer, yours, convert, period, setPeriod, tax, setTax } = useSalaries()
   const { summary, crowd, officialNow } = answer
   const written = summary.count > 0
   const pay = written ? summary.middle : (officialNow?.middle ?? 0)
@@ -33,25 +33,24 @@ export function Answer() {
           <span className="truncate font-medium">{answer.label}</span>
           <span className="whitespace-nowrap text-muted-foreground">{text.peopleCount(summary.count)}</span>
         </p>
-        {catalog.sample && <p className="mt-1 text-sm text-mark">{text.sample}</p>}
         <p className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
           {written || !officialNow ? (
             text.normal
           ) : (
             <>
               <span className="official size-3 rounded-[3px]" />
-              {text.official} <OfficialSource />, {officialNow.year}
+              {text.officialPay}, <OfficialSource name={text.scb} /> {officialNow.year}
             </>
           )}
         </p>
         <Rolling value={convert(pay)} format={kronor} className="mt-0.5 block text-5xl font-semibold tracking-tight" />
         <p className="mt-2 min-h-5 text-sm">{lower && upper ? text.half(amount(convert(lower)), amount(convert(upper))) : ''}</p>
         {written && officialNow && (
-          <p className="mt-3 flex items-center gap-2 text-sm">
+          <p className="mt-3 flex items-center gap-2 text-sm whitespace-nowrap">
             <span className="official size-3 rounded-[3px]" />
             <Rolling value={convert(officialNow.middle)} format={kronor} className="font-medium" />
             <span className="text-muted-foreground">
-              {text.official} <OfficialSource />, {officialNow.year}
+              {text.officialPay}, <OfficialSource name={text.scb} /> {officialNow.year}
             </span>
           </p>
         )}

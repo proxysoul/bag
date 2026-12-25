@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { UserRound } from 'lucide-react'
 import { settle } from '@/lib/motion'
 import { Rolling } from '@/components/rolling'
@@ -65,7 +66,7 @@ export function LineUp() {
       <div className="mt-2 flex h-5 gap-1 text-xs text-muted-foreground sm:gap-2 sm:text-sm">
         {spots.map((spot) => (
           <span key={spot.key} className={cn('flex max-w-24 min-w-0 flex-1 justify-center whitespace-nowrap', spot.you && 'font-medium text-mark')}>
-            {noteOf(spot)}
+            <span className={cn(yours !== null && noteOf(spot) === text.middle && 'max-sm:hidden')}>{noteOf(spot)}</span>
           </span>
         ))}
       </div>

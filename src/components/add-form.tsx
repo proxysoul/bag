@@ -41,7 +41,7 @@ export function AddForm({ onClose, onAdded }: Props) {
         />
       </Cell>
       <Cell label={text.region}>
-        <Pick className={box} value={draft.region} options={catalog.regions} onChange={(region) => set({ region })} />
+        <Pick className={box} name={text.region} value={draft.region} options={catalog.regions} onChange={(region) => set({ region })} />
       </Cell>
       <Cell label={text.addYears}>
         <NumberField className={box} most={MOST_YEARS} value={draft.years} onChange={(years) => set({ years })} />

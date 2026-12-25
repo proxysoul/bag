@@ -1,18 +1,17 @@
-import { useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useRef, useState, type ReactNode } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import * as motion from 'motion/react-m'
 import { ArrowDown } from 'lucide-react'
-import { IconButton } from '@/components/lively'
 import { settle } from '@/lib/motion'
-import { Rolling } from '@/components/rolling'
 import { Button } from '@/components/ui/button'
-import { ChevronDownIcon } from '@/components/ui/chevron-down'
 import { useSalaries, type JobRow } from '@/data/store'
 import type { Salary } from '@/data/types'
 import { amount, day } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { text } from '@/strings'
 
-const PAGE = 25
+const ROW = 56
+const MOST_TALL = ROW * 10
 
 type Column<T> = {
   key: string
@@ -34,53 +33,62 @@ type TableProps<T> = {
 }
 
 function IndexTable<T>({ columns, rows, grid, first, idOf, marked, onOpen }: TableProps<T>) {
+  'use no memo'
   const [order, setOrder] = useState(first)
-  const [limit, setLimit] = useState(PAGE)
+  const box = useRef<HTMLDivElement>(null)
   const column = columns.find(({ key }) => key === order.key) ?? columns[0]
   const sorted = rows.toSorted((a, b) => column.sort(a, b) * (order.down ? -1 : 1))
   const Row = onOpen ? 'button' : 'div'
+  const tall = sorted.length * ROW
+  const virtual = useVirtualizer({
+    count: sorted.length,
+    getScrollElement: () => box.current,
+    estimateSize: () => ROW,
+    getItemKey: (place) => idOf(sorted[place]),
+    initialRect: { width: 0, height: MOST_TALL },
+    overscan: 6,
+  })
 
   return (
     <>
-      <div className={cn(grid, 'border-b text-xs text-muted-foreground')}>
+      <div className={cn(grid, 'border-b pr-3 text-xs text-muted-foreground')}>
         {columns.map(({ key, label, right, wide }) => (
           <button
             key={key}
             type="button"
-            onClick={() => setOrder({ key, down: order.key === key ? !order.down : false })}
+            onClick={() => {
+              setOrder({ key, down: order.key === key ? !order.down : false })
+              box.current?.scrollTo({ top: 0 })
+            }}
             className={cn('flex h-10 items-center gap-1 transition-colors hover:text-foreground', right && 'flex-row-reverse', wide && 'max-md:hidden', order.key === key && 'text-foreground')}
           >
             {label}
-            <motion.span initial={false} animate={{ opacity: order.key === key ? 1 : 0, rotate: order.down ? 0 : 180 }} transition={settle}>
-              <ArrowDown size={12} />
-            </motion.span>
+            <ArrowDown size={12} className={cn('transition duration-300', order.key !== key && 'opacity-0', !order.down && 'rotate-180')} />
           </button>
         ))}
       </div>
-      <ul>
-        <AnimatePresence initial={false} mode="popLayout">
-          {sorted.slice(0, limit).map((row) => (
-            <motion.li key={idOf(row)} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={settle} className="border-b">
-              <Row
-                onClick={onOpen && (() => onOpen(row))}
-                className={cn(grid, 'min-h-13 w-full items-center py-2 text-left text-sm', onOpen && 'transition-colors hover:bg-accent/60', marked?.(row) && 'text-mark')}
-              >
-                {columns.map(({ key, right, wide, cell }) => (
-                  <div key={key} className={cn('min-w-0', right && 'text-right tabular-nums', wide && 'max-md:hidden')}>
-                    {cell(row)}
-                  </div>
-                ))}
-              </Row>
-            </motion.li>
-          ))}
-        </AnimatePresence>
-      </ul>
+      <div ref={box} className="overflow-y-auto [scrollbar-width:thin]" style={{ height: Math.min(tall, MOST_TALL) }}>
+        <ul className="relative" style={{ height: tall }}>
+          {virtual.getVirtualItems().map(({ key, index, start }) => {
+            const row = sorted[index]
+            return (
+              <li key={key} className="absolute inset-x-0 top-0 border-b transition-transform duration-500 ease-out-strong" style={{ height: ROW, transform: `translateY(${start}px)` }}>
+                <Row
+                  onClick={onOpen && (() => onOpen(row))}
+                  className={cn(grid, 'h-full w-full items-center pr-3 text-left text-sm', onOpen && 'transition-colors hover:bg-accent/60', marked?.(row) && 'text-mark')}
+                >
+                  {columns.map(({ key: name, right, wide, cell }) => (
+                    <span key={name} className={cn('block min-w-0', right && 'text-right tabular-nums', wide && 'max-md:hidden')}>
+                      {cell(row)}
+                    </span>
+                  ))}
+                </Row>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
       {!rows.length && <p className="py-12 text-sm text-muted-foreground">{text.nothing}</p>}
-      {rows.length > limit && (
-        <IconButton after icon={ChevronDownIcon} variant="ghost" size="sm" className="mt-3 -ml-3 font-normal text-muted-foreground" onClick={() => setLimit(limit + PAGE)}>
-          {text.more}
-        </IconButton>
-      )}
     </>
   )
 }
@@ -165,15 +173,10 @@ export function Tables() {
               cell: ({ summary, official }) => (
                 <span className="flex items-center justify-end gap-4">
                   <span className="h-2 flex-1 max-md:hidden">
-                    <motion.span
-                      className="block h-full origin-left rounded-full bg-chart-soft"
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: summary.middle / most }}
-                      transition={settle}
-                    />
+                    <span className="block h-full origin-left rounded-full bg-chart-soft transition-transform duration-500 ease-out-strong" style={{ transform: `scaleX(${summary.middle / most})` }} />
                   </span>
                   {summary.count > 0 ? (
-                    <Rolling value={convert(summary.middle)} format={amount} className="w-16 text-right text-[0.9375rem] font-medium" />
+                    <span className="w-16 text-right text-[0.9375rem] font-medium">{amount(convert(summary.middle))}</span>
                   ) : (
                     <span className="flex items-center gap-2 text-muted-foreground">
                       <span className="official size-2.5 rounded-[2px] md:hidden" />
@@ -189,7 +192,7 @@ export function Tables() {
               wide: true,
               right: true,
               sort: (a, b) => (a.official?.middle ?? 0) - (b.official?.middle ?? 0),
-              cell: ({ official }) => official && <Rolling value={convert(official.middle)} format={amount} className="text-muted-foreground" />,
+              cell: ({ official }) => official && <span className="text-muted-foreground">{amount(convert(official.middle))}</span>,
             },
           ]}
         />
@@ -211,7 +214,7 @@ export function Tables() {
             { key: 'region', label: text.region, wide: true, sort: (a, b) => names(regionOf(a), regionOf(b)), cell: (salary) => <span className={quiet}>{regionOf(salary)}</span> },
             { key: 'years', label: text.years, wide: true, right: true, sort: (a, b) => (a.years ?? -1) - (b.years ?? -1), cell: yearsOf },
             { key: 'date', label: text.date, wide: true, right: true, sort: (a, b) => a.date.localeCompare(b.date) || a.id - b.id, cell: (salary) => day(salary.date) },
-            { key: 'pay', label: text.pay, right: true, sort: (a, b) => a.amount - b.amount, cell: (salary) => <Rolling value={convert(salary.amount)} format={amount} className="text-[0.9375rem] font-medium" /> },
+            { key: 'pay', label: text.pay, right: true, sort: (a, b) => a.amount - b.amount, cell: (salary) => <span className="text-[0.9375rem] font-medium">{amount(convert(salary.amount))}</span> },
           ]}
         />
       )}

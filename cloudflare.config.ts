@@ -7,7 +7,7 @@ export default defineConfig({
     compatibilityDate: '2026-12-01',
     entrypoint: 'worker/index.ts',
     domains: ['pay.example.com'],
-    assets: { notFoundHandling: 'single-page-application', runWorkerFirst: ['/', '/job/*', '/work/*', '/og/*', '/api/*'] },
+    assets: { runWorkerFirst: ['/', '/job/*', '/work/*', '/og/*', '/api/*'] },
     env: {
       ASSETS: bindings.assets(),
       DB: bindings.d1({ name: 'bag', id: '00000000-0000-4000-8000-000000000001' }),

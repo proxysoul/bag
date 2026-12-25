@@ -1,16 +1,15 @@
-import { StrictMode, Suspense } from 'react'
-import { createRoot } from 'react-dom/client'
+import { StrictMode } from 'react'
+import { hydrateRoot } from 'react-dom/client'
 import '@fontsource-variable/schibsted-grotesk'
-import { App } from './app'
-import { SalaryProvider } from './data/store'
+import type { Wire } from './data/types'
+import { Root } from './root'
 import './index.css'
 
-createRoot(document.getElementById('root')!).render(
+const wire = JSON.parse(document.getElementById('wire')!.textContent!) as Wire
+
+hydrateRoot(
+  document.getElementById('root')!,
   <StrictMode>
-    <Suspense>
-      <SalaryProvider>
-        <App />
-      </SalaryProvider>
-    </Suspense>
+    <Root wire={wire} path={location.pathname} />
   </StrictMode>,
 )

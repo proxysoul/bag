@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { motion } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { settle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 

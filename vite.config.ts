@@ -6,6 +6,6 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss(), cloudflare()],
-  resolve: { tsconfigPaths: true },
+  resolve: { tsconfigPaths: true, alias: { 'app-html': '/src/server.tsx' } },
   server: { port: 5199 },
 })

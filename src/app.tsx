@@ -2,7 +2,9 @@ import { Add } from '@/components/add'
 import { Answer } from '@/components/answer'
 import { Filter } from '@/components/filters'
 import { Here } from '@/components/here'
+import { Logo } from '@/components/logo'
 import { Privacy } from '@/components/privacy'
+import { Rate } from '@/components/rate'
 import { SearchField } from '@/components/search-field'
 import { Tables } from '@/components/tables'
 import { Visitors } from '@/components/visitors'
@@ -20,8 +22,8 @@ export function App() {
     <div className="isolate overflow-x-clip">
       <div className="mx-auto max-w-6xl px-5 lg:px-8">
         <header className="flex h-18 items-center gap-3">
-          <span className="text-xl font-semibold tracking-tight">{text.name}</span>
-          <div className="ml-auto flex items-center gap-4 lg:gap-6">
+          <Logo />
+          <div className="ml-auto flex items-center gap-3 lg:gap-6">
             <Here viewers={viewers} />
             <Add />
           </div>
@@ -54,6 +56,7 @@ export function App() {
         <footer className="mt-16 flex h-20 items-center border-t">
           <Privacy className="-ml-3 font-normal text-muted-foreground" />
         </footer>
+        <Rate />
       </div>
     </div>
   )

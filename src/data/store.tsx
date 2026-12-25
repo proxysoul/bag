@@ -1,7 +1,7 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { taxOf } from '@/lib/tax'
 import { text } from '@/strings'
-import { byBand, byYear, ENOUGH, inYear, matcher, pick, summarize, yearsIn, type Summary } from './stats'
+import { byBand, byYear, ENOUGH, ENOUGH_FOR_YEAR, inYear, matcher, pick, summarize, yearsIn, type Summary } from './stats'
 import { catalogOf, EVERYTHING, filtersOf, officialOf, pathOf, topicOf } from './catalog'
 import type { Catalog, Filters, Job, NewSalary, Official, Salary, Wire } from './types'
 
@@ -13,10 +13,6 @@ export type Sent = 'saved' | 'busy' | 'failed'
 const TOO_MANY = 429
 
 const MONTHS = 12
-
-const loading: Promise<Catalog> = fetch('/api/salaries')
-  .then((response) => response.json() as Promise<Wire>)
-  .then(catalogOf)
 
 function withNew(catalog: Catalog, entry: NewSalary): Catalog {
   const date = new Date().toISOString().slice(0, 7)
@@ -52,9 +48,9 @@ function rowsOf(catalog: Catalog, salaries: Salary[], filters: Filters): JobRow[
     .sort((a, b) => b.summary.count - a.summary.count || a.job.label.localeCompare(b.job.label, 'sv'))
 }
 
-function useStore() {
-  const [catalog, setCatalog] = useState(use(loading))
-  const [filters, setFilters] = useState(() => filtersOf(topicOf(location.pathname, catalog), catalog))
+function useStore(wire: Wire, path: string) {
+  const [catalog, setCatalog] = useState(() => catalogOf(wire))
+  const [filters, setFilters] = useState(() => filtersOf(topicOf(path, catalog), catalog))
   const [yours, setYours] = useState<number | null>(null)
   const [period, setPeriod] = useState<Period>('month')
   const [tax, setTax] = useState<Tax>('before')
@@ -72,7 +68,7 @@ function useStore() {
 
   const index = rowsOf(catalog, salaries, filters)
   const only = index.length === 1 || (index.length && !salaries.length) ? index[0].job : null
-  const path = pathOf(only ? { job: only.key } : filters.field && !filters.query ? { field: filters.field } : null)
+  const address = pathOf(only ? { job: only.key } : filters.field && !filters.query ? { field: filters.field } : null)
   const field = catalog.fields.find((entry) => entry.key === (only?.field ?? filters.field))
   const nearby = everyone.filter((salary) => catalog.jobs[salary.job].field === field?.key)
   const searched = Boolean(filters.query || filters.field || filters.region || filters.band)
@@ -91,10 +87,10 @@ function useStore() {
           ? { label: field.label, salaries: nearby }
           : { label: text.everyone, salaries: everyone },
     bands: byBand(salaries, text.band).filter((group) => group.count),
-    perYear: byYear(found, years).filter((group) => group.count),
+    perYear: byYear(found, years).filter((group) => group.count >= ENOUGH_FOR_YEAR),
   }
 
-  useEffect(() => history.replaceState(null, '', path), [path])
+  useEffect(() => history.replaceState(null, '', address), [address])
 
   async function add(entry: NewSalary): Promise<Sent> {
     const response = await fetch('/api/salaries', {
@@ -134,8 +130,8 @@ function useStore() {
 
 const Store = createContext<ReturnType<typeof useStore> | null>(null)
 
-export function SalaryProvider({ children }: { children: ReactNode }) {
-  return <Store value={useStore()}>{children}</Store>
+export function SalaryProvider({ wire, path, children }: { wire: Wire; path: string; children: ReactNode }) {
+  return <Store value={useStore(wire, path)}>{children}</Store>
 }
 
 export function useSalaries() {

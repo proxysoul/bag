@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { settle } from '@/lib/motion'
 import { Rolling } from '@/components/rolling'
 import { useSalaries } from '@/data/store'

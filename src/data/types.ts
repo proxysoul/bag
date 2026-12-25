@@ -26,16 +26,17 @@ export type Official = {
 export type Source = { name: string; url: string }
 
 export type Wire = {
-  sample: boolean
   jobs: Job[]
   fields: Choice[]
   regions: Choice[]
   rows: [person: number, job: number, region: number, years: number | null, amount: number, date: string, latest: 0 | 1][]
-  official: Official[]
+  official: [job: number, year: number, p10: number | null, lower: number | null, middle: number, upper: number | null, p90: number | null][]
   source: Source | null
 }
 
-export type Catalog = Omit<Wire, 'rows'> & { salaries: Salary[] }
+export type Catalog = Omit<Wire, 'rows' | 'official'> & { salaries: Salary[]; official: Official[] }
+
+export const ALL_JOBS = -1
 
 export type Filters = {
   query: string

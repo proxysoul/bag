@@ -30,6 +30,14 @@
   --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
   --font-sans: var(--face);
+  --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+  @keyframes rise {
+    from {
+      transform: scaleY(0);
+    }
+  }
 }
 
 :root {
@@ -48,6 +56,7 @@
   --border: light-dark(#e2e5e7, #2c3034);
   --chart: light-dark(#1f4fa3, #86aef0);
   --chart-soft: light-dark(#b4caef, #2f4a78);
+  --star: #f5b301;
   --official: light-dark(#7a828a, #8d959d);
   --mark: light-dark(#c2410c, #ff9b61);
 }

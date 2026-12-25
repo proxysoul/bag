@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useEffectEvent, useRef, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, type CSSProperties, type PointerEvent } from 'react'
 import createGlobe, { type COBEOptions } from 'cobe'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { Flag } from '@/components/flag'
 import { settle } from '@/lib/motion'
 import { useDark } from '@/lib/use-dark'
@@ -23,7 +24,7 @@ type Look = Pick<COBEOptions, 'baseColor' | 'mapColor' | 'markerColor' | 'glowCo
 const LIGHT: Look = { baseColor: [0.93, 0.95, 0.985], mapColor: [0.48, 0.6, 0.82], markerColor: [0.12, 0.31, 0.64], glowColor: [1, 1, 1], dark: 0 }
 const DARK: Look = { baseColor: [0.11, 0.13, 0.17], mapColor: [0.36, 0.48, 0.7], markerColor: [0.53, 0.68, 0.94], glowColor: [0.1, 0.1, 0.1], dark: 1 }
 
-export function Globe({ countries }: { countries: Viewers['countries'] }) {
+export default function Globe({ countries }: { countries: Viewers['countries'] }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const turned = useRef(0)
   const held = useRef<number>(null)
@@ -71,8 +72,7 @@ export function Globe({ countries }: { countries: Viewers['countries'] }) {
 
   return (
     <div
-      className="relative mx-auto aspect-square w-full cursor-grab touch-pan-y active:cursor-grabbing"
-      style={{ maxWidth: SIZE }}
+      className="relative size-full cursor-grab touch-pan-y active:cursor-grabbing"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId)
         held.current = event.clientX
@@ -82,7 +82,6 @@ export function Globe({ countries }: { countries: Viewers['countries'] }) {
       onPointerCancel={() => (held.current = null)}
     >
       <canvas ref={canvas} className="size-full" />
-      <Suspense>
         <AnimatePresence>
           {seen.toReversed().map(({ code, visits }) => (
             <div
@@ -97,7 +96,6 @@ export function Globe({ countries }: { countries: Viewers['countries'] }) {
             </div>
           ))}
         </AnimatePresence>
-      </Suspense>
     </div>
   )
 }

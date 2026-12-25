@@ -5,3 +5,4 @@ proof
 .wrangler
 .env*
 .dev.vars*
+public/flags

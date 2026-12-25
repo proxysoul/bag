@@ -1,10 +1,18 @@
 import { inYear, pick, summarize } from './stats'
-import type { Catalog, Filters, Wire } from './types'
+import { ALL_JOBS, type Catalog, type Filters, type Wire } from './types'
 
 export const EVERYTHING: Filters = { query: '', job: null, field: null, region: null, band: null, year: null }
 
-export const catalogOf = ({ rows, ...rest }: Wire): Catalog => ({
+export const catalogOf = ({ rows, official, ...rest }: Wire): Catalog => ({
   ...rest,
+  official: official.map(([job, year, p10, lower, middle, upper, p90]) => ({
+    job: job === ALL_JOBS ? null : job,
+    year,
+    lower,
+    middle,
+    upper,
+    line: [p10, lower, middle, upper, p90].filter((value) => value !== null),
+  })),
   salaries: rows.map(([person, job, region, years, amount, date, latest], id) => ({
     id,
     person,

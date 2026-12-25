@@ -1,6 +1,7 @@
 import { catalogOf, overviewOf, pathOf, topicOf } from '@/data/catalog'
 import { kronor } from '@/lib/format'
 import { text } from '@/strings'
+import { render } from 'app-html'
 import { cardPath } from './card'
 import { readSalaries } from './salaries'
 
@@ -23,6 +24,8 @@ export async function page(request: Request, env: Env) {
     'og:image:height': '630',
   }
 
+  const found = topic !== null || pathname === '/'
+
   return new HTMLRewriter()
     .on('title', {
       element: (element) => {
@@ -36,7 +39,13 @@ export async function page(request: Request, env: Env) {
         element.append(tag('name', 'twitter:card', 'summary_large_image'), { html: true })
       },
     })
-    .transform(shell)
+    .on('#root', {
+      element: (element) => {
+        element.setInnerContent(render(wire, pathname), { html: true })
+        element.after(`<script type="application/json" id="wire">${JSON.stringify(wire).replaceAll('<', '\\u003c')}</script>`, { html: true })
+      },
+    })
+    .transform(new Response(shell.body, { status: found ? 200 : 404, headers: shell.headers }))
 }
 
 const safe = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')

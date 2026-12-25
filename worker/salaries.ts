@@ -1,9 +1,8 @@
 import { fromSubmission, jobKey, monthlySek, toSql, type SqlRow } from '../db/rows.ts'
-import { FIELDS, REGIONS, submissionSchema, type Field, type Region, type Salary } from '../db/schema.ts'
-import { LEAST_PAY, MOST_PAY, MOST_YEARS, type Job, type NewSalary, type Wire } from '../src/data/types.ts'
-import { sampleRows } from './sample.ts'
+import { FIELDS, REGIONS, submissionSchema, type Field, type OfficialPay, type Region, type Salary } from '../db/schema.ts'
+import { ALL_JOBS, LEAST_PAY, MOST_PAY, MOST_YEARS, type Job, type NewSalary, type Wire } from '../src/data/types.ts'
 
-type Now = Pick<Salary, 'id' | 'source' | 'posted_month' | 'monthly_sek' | 'job_key' | 'job_title' | 'field' | 'region' | 'years_experience'>
+type Now = Pick<Salary, 'id' | 'posted_month' | 'monthly_sek' | 'job_key' | 'job_title' | 'field' | 'region' | 'years_experience'>
 type Past = Pick<Salary, 'amount' | 'currency' | 'period'> & {
   salary_id: string
   year: number | null
@@ -11,18 +10,29 @@ type Past = Pick<Salary, 'amount' | 'currency' | 'period'> & {
   job_title: string | null
 }
 
+const ALL = 'all'
+const SAME_METHOD_SINCE = 2023
+
 const choices = (labels: Record<string, string>) => Object.entries(labels).map(([key, label]) => ({ key, label }))
 
-export async function readSalaries(db: D1Database): Promise<Wire> {
-  const [stored, history] = await db.batch([
+const FRESH = 60_000
+let kept: { wire: Promise<Wire>; until: number } | null = null
+
+export function readSalaries(db: D1Database) {
+  if (!kept || kept.until < Date.now()) kept = { wire: loadSalaries(db), until: Date.now() + FRESH }
+  kept.wire.catch(() => (kept = null))
+  return kept.wire
+}
+
+async function loadSalaries(db: D1Database): Promise<Wire> {
+  const [stored, history, scb] = await db.batch([
     db.prepare(
-      'SELECT id, source, posted_month, monthly_sek, job_key, job_title, field, region, years_experience FROM salaries WHERE monthly_sek IS NOT NULL ORDER BY posted_month, id',
+      'SELECT id, posted_month, monthly_sek, job_key, job_title, field, region, years_experience FROM salaries WHERE monthly_sek IS NOT NULL ORDER BY posted_month, id',
     ),
     db.prepare('SELECT salary_id, year, years_experience, amount, currency, period, job_title FROM salary_history WHERE year IS NOT NULL ORDER BY salary_id, step'),
+    db.prepare('SELECT * FROM official_pay WHERE year >= ? ORDER BY job_title, year').bind(SAME_METHOD_SINCE),
   ])
-  const real = stored.results as Now[]
-  const sample = !real.some((row) => row.source === 'reddit')
-  const now = sample ? [...sampleRows(), ...real] : real
+  const now = stored.results as Now[]
   const past = Map.groupBy(history.results as Past[], (entry) => entry.salary_id)
 
   const jobs: Job[] = []
@@ -49,7 +59,19 @@ export async function readSalaries(db: D1Database): Promise<Wire> {
     return [...earlier, [person, jobAt(row.job_key, row.job_title, row.field), region, row.years_experience, row.monthly_sek!, row.posted_month, 1]]
   })
 
-  return { sample, jobs, fields: choices(FIELDS), regions, rows, official: [], source: null }
+  const pay = scb.results as OfficialPay[]
+  const official: Wire['official'] = pay.map((entry) => [
+    entry.job_key === ALL ? ALL_JOBS : jobAt(entry.job_key, entry.job_title, entry.field),
+    entry.year,
+    entry.p10_sek,
+    entry.lower_sek,
+    entry.monthly_sek,
+    entry.upper_sek,
+    entry.p90_sek,
+  ])
+  const source = pay.length ? { name: pay[0].source_name, url: pay[0].source_url } : null
+
+  return { jobs, fields: choices(FIELDS), regions, rows, official, source }
 }
 
 const insert = (db: D1Database, table: string, row: SqlRow) => {
@@ -66,5 +88,6 @@ export async function saveSalary(db: D1Database, input: unknown) {
   if (!job || !inside || !checked.success) return new Response(null, { status: 400 })
   const { salary } = toSql({ ...fromSubmission(checked.data), job_key: job.key })
   await insert(db, 'salaries', salary).run()
+  kept = null
   return new Response(null, { status: 201 })
 }
