@@ -8,11 +8,17 @@ import { saveSalary } from './salaries'
 
 export { Room } from './room'
 
+const MOVED = 308
 const TOO_MANY = 429
 
 export default {
   async fetch(request, env, context) {
-    const { pathname, origin } = new URL(request.url)
+    const url = new URL(request.url)
+    const { pathname, origin } = url
+    if (url.protocol === 'http:' && url.hostname !== 'localhost') {
+      url.protocol = 'https:'
+      return Response.redirect(url.href, MOVED)
+    }
     const route = `${request.method} ${pathname}`
     if (route === 'POST /api/salaries') {
       if (await isTooMany(request, env.ADD_LIMIT, 'salary')) return new Response(null, { status: TOO_MANY })
