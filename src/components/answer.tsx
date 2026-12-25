@@ -51,7 +51,7 @@ export function Answer() {
             </span>
           </p>
         )}
-        <div className="mt-5 grid grid-cols-[5fr_6fr] gap-2">
+        <div className="mt-5 grid grid-cols-[5fr_6fr] gap-2 max-[350px]:grid-cols-1">
           <Segmented options={periods} value={period} onChange={setPeriod} />
           <Segmented options={taxes} value={tax} onChange={setTax} />
         </div>
