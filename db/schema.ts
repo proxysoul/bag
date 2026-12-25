@@ -93,6 +93,7 @@ export const salarySchema = z.object({
   monthly_sek: whole.nullable().default(null),
   job_key: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   job_title: z.string().min(2).max(80),
+  job_title_en: z.string().min(2).max(80).nullable().default(null),
   field: z.enum(keys(FIELDS)),
   seniority: z.enum(SENIORITIES).nullable().default(null),
   years_experience: z.number().min(0).max(60).nullable().default(null),
@@ -137,6 +138,7 @@ export const submissionSchema = salarySchema.omit({
 export const officialPaySchema = z.object({
   job_key: salarySchema.shape.job_key,
   job_title: salarySchema.shape.job_title,
+  job_title_en: salarySchema.shape.job_title_en,
   field: salarySchema.shape.field,
   ssyk: z.string().regex(/^\d{4}$/),
   year: z.number().int().min(2000).max(2100),

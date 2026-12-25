@@ -14,10 +14,12 @@ const TABLES = [
 
 const answerSchema = z.object({ data: z.array(z.object({ key: z.array(z.string()), values: z.array(z.string()) })) })
 const amount = (value: string) => (/^\d+$/.test(value) ? Number(value) : null)
-const jobsByCode = Map.groupBy(
-  Object.entries(JOBS).filter(([, { ssyk }]) => ssyk),
-  ([, { ssyk }]) => ssyk!,
-)
+const ALL_JOBS = { job_key: "all", job_title: "Alla jobb", job_title_en: "All jobs", field: "other", ssyk: "0000" } as const
+const jobs = [
+  ALL_JOBS,
+  ...Object.entries(JOBS).flatMap(([job_title, { field, ssyk, english }]) => (ssyk ? [{ job_key: jobKey(job_title), job_title, job_title_en: english, field, ssyk }] : [])),
+]
+const jobsByCode = Map.groupBy(jobs, ({ ssyk }) => ssyk)
 
 const readTable = async ({ id, contents }: (typeof TABLES)[number]) => {
   const only = (code: string, values: string[]) => ({ code, selection: { filter: "item", values } })
@@ -33,8 +35,8 @@ const readTable = async ({ id, contents }: (typeof TABLES)[number]) => {
   return data.flatMap(({ key: [, ssyk, , year], values }): OfficialPay[] => {
     const [monthly_sek, p10_sek, lower_sek, upper_sek, p90_sek] = values.map(amount)
     if (Number(year) < FIRST_YEAR || !monthly_sek) return []
-    return jobsByCode.get(ssyk)!.map(([job_title, { field }]) =>
-      officialPaySchema.parse({ job_key: jobKey(job_title), job_title, field, ssyk, year: Number(year), monthly_sek, p10_sek, lower_sek, upper_sek, p90_sek, source_name: SOURCE_NAME, source_url: `${PAGES}/${id}/` }),
+    return jobsByCode.get(ssyk)!.map((job) =>
+      officialPaySchema.parse({ ...job, year: Number(year), monthly_sek, p10_sek, lower_sek, upper_sek, p90_sek, source_name: SOURCE_NAME, source_url: `${PAGES}/${id}/` }),
     )
   })
 }
