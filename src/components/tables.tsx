@@ -26,7 +26,7 @@ type TableProps<T> = {
   columns: Column<T>[]
   rows: T[]
   grid: string
-  first: { key: string; down: boolean }
+  first: { key: string; down: boolean } | null
   idOf: (row: T) => string
   marked?: (row: T) => boolean
   onOpen?: (row: T) => void
@@ -36,8 +36,8 @@ function IndexTable<T>({ columns, rows, grid, first, idOf, marked, onOpen }: Tab
   'use no memo'
   const [order, setOrder] = useState(first)
   const box = useRef<HTMLDivElement>(null)
-  const column = columns.find(({ key }) => key === order.key) ?? columns[0]
-  const sorted = rows.toSorted((a, b) => column.sort(a, b) * (order.down ? -1 : 1))
+  const column = columns.find(({ key }) => key === order?.key)
+  const sorted = column ? rows.toSorted((a, b) => column.sort(a, b) * (order?.down ? -1 : 1)) : rows
   const Row = onOpen ? 'button' : 'div'
   const tall = sorted.length * ROW
   const virtual = useVirtualizer({
@@ -57,13 +57,13 @@ function IndexTable<T>({ columns, rows, grid, first, idOf, marked, onOpen }: Tab
             key={key}
             type="button"
             onClick={() => {
-              setOrder({ key, down: order.key === key ? !order.down : false })
+              setOrder({ key, down: order?.key === key ? !order.down : false })
               box.current?.scrollTo({ top: 0 })
             }}
-            className={cn('flex h-10 items-center gap-1 transition-colors hover:text-foreground', right && 'flex-row-reverse', wide && 'max-md:hidden', order.key === key && 'text-foreground')}
+            className={cn('flex h-10 items-center gap-1 transition-colors hover:text-foreground', right && 'flex-row-reverse', wide && 'max-md:hidden', order?.key === key && 'text-foreground')}
           >
             {label}
-            <ArrowDown size={12} className={cn('transition duration-300', order.key !== key && 'opacity-0', !order.down && 'rotate-180')} />
+            <ArrowDown size={12} className={cn('transition duration-300', order?.key !== key && 'opacity-0', !order?.down && 'rotate-180')} />
           </button>
         ))}
       </div>
@@ -147,7 +147,7 @@ export function Tables() {
           key="jobs"
           rows={index}
           idOf={({ job }) => job.key}
-          first={{ key: 'count', down: true }}
+          first={null}
           onOpen={openJob}
           grid="grid grid-cols-[minmax(0,1fr)_7rem] gap-x-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_4rem_minmax(0,1.3fr)_6rem]"
           columns={[

@@ -2,19 +2,12 @@ import { useState } from 'react'
 import { Command as CommandPrimitive } from 'cmdk'
 import { Command, CommandEmpty, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
-import { plain } from '@/data/stats'
+import { plain, rankOf } from '@/data/search'
 import { useSalaries } from '@/data/store'
 import { cn } from '@/lib/utils'
 import { text } from '@/strings'
 
 const SHOWN = 7
-
-const rank = (label: string, query: string) => {
-  const name = plain(label)
-  if (name.startsWith(query)) return 0
-  if (name.includes(` ${query}`)) return 1
-  return name.includes(query) ? 2 : 3
-}
 
 type Props = {
   value: string
@@ -26,16 +19,17 @@ type Props = {
 }
 
 export function JobField({ value, hint, className, side = 'bottom', autoFocus, onChange }: Props) {
-  const { allJobs } = useSalaries()
-  const jobs = allJobs.map(({ job, summary }) => ({ ...job, count: summary.count }))
+  const { catalog } = useSalaries()
   const [typed, setTyped] = useState<string | null>(null)
   const [marked, setMarked] = useState('')
-  const query = plain(typed ?? '').trim()
-  const found = jobs
-    .filter((job) => rank(job.label, query) < 3)
-    .sort((a, b) => (query ? rank(a.label, query) - rank(b.label, query) : 0) || b.count - a.count)
+  const query = plain(typed ?? '')
+  const { rank, near } = rankOf(catalog, query)
+  const people = Map.groupBy(catalog.salaries, (salary) => salary.job)
+  const found = catalog.jobs
+    .map((job, place) => ({ ...job, fit: rank(place), count: people.get(place)?.length ?? 0 }))
+    .filter((job) => job.fit <= near)
+    .sort((a, b) => a.fit - b.fit || b.count - a.count)
     .slice(0, SHOWN)
-
 
   const choose = (apply: () => void) => {
     apply()
@@ -45,7 +39,7 @@ export function JobField({ value, hint, className, side = 'bottom', autoFocus, o
   const active = found.some((job) => job.key === marked) ? marked : (found[0]?.key ?? '')
 
   const leave = () => {
-    const same = jobs.find((job) => plain(job.label) === query)
+    const same = catalog.jobs.find((job) => plain(job.label) === query)
     if (same) onChange(same)
     else if (typed === '') onChange(null)
     setTyped(null)
@@ -81,7 +75,7 @@ export function JobField({ value, hint, className, side = 'bottom', autoFocus, o
             {found.map((job) => (
               <CommandItem key={job.key} value={job.key} onSelect={() => choose(() => onChange(job))}>
                 <span className="truncate">{job.label}</span>
-                <span className="ml-auto text-muted-foreground tabular-nums">{job.count}</span>
+                <span className="ml-auto text-muted-foreground tabular-nums">{job.count || ''}</span>
               </CommandItem>
             ))}
           </CommandList>

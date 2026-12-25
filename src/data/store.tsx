@@ -1,13 +1,14 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { taxOf } from '@/lib/tax'
 import { text } from '@/strings'
-import { byBand, byYear, ENOUGH, ENOUGH_FOR_YEAR, inYear, matcher, pick, summarize, yearsIn, type Summary } from './stats'
-import { catalogOf, EVERYTHING, filtersOf, officialOf, pathOf, topicOf } from './catalog'
+import { byBand, byYear, ENOUGH, ENOUGH_FOR_YEAR, inYear, summarize, yearsIn, type Summary } from './stats'
+import { catalogOf, filtersOf, officialOf, pathOf, topicOf } from './catalog'
+import { matchOf, pick, type Match } from './search'
 import type { Catalog, Filters, Job, NewSalary, Official, Salary, Wire } from './types'
 
 export type Period = 'month' | 'year'
 export type Tax = 'before' | 'after'
-export type JobRow = { job: Job; summary: Summary; official: Official | null }
+export type JobRow = { place: number; job: Job; summary: Summary; official: Official | null }
 export type Sent = 'saved' | 'busy' | 'failed'
 
 const TOO_MANY = 429
@@ -30,7 +31,7 @@ function withNew(catalog: Catalog, entry: NewSalary): Catalog {
   return { ...catalog, salaries: [...catalog.salaries, salary] }
 }
 
-function rowsOf(catalog: Catalog, salaries: Salary[], filters: Filters): JobRow[] {
+function rowsOf(catalog: Catalog, salaries: Salary[], filters: Filters, match: Match): JobRow[] {
   const people = Map.groupBy(salaries, (salary) => salary.job)
   const official = new Map<number | null, Official>()
   if (!filters.region && !filters.band)
@@ -38,14 +39,13 @@ function rowsOf(catalog: Catalog, salaries: Salary[], filters: Filters): JobRow[
       const known = official.get(entry.job)
       if (filters.year ? entry.year === filters.year : !known || known.year < entry.year) official.set(entry.job, entry)
     }
-  const named = matcher(catalog, filters)
   return catalog.jobs
     .flatMap((job, place) => {
       const own = people.get(place) ?? []
       const beside = official.get(place) ?? null
-      return own.length || (beside && named(place)) ? [{ job, summary: summarize(own), official: beside }] : []
+      return own.length || (beside && match.near(place)) ? [{ place, job, summary: summarize(own), official: beside }] : []
     })
-    .sort((a, b) => b.summary.count - a.summary.count || a.job.label.localeCompare(b.job.label, 'sv'))
+    .sort((a, b) => match.rank(a.place) - match.rank(b.place) || b.summary.count - a.summary.count || a.job.label.localeCompare(b.job.label, 'sv'))
 }
 
 function useStore(wire: Wire, path: string) {
@@ -60,14 +60,16 @@ function useStore(wire: Wire, path: string) {
   const convert = (month: number) => inPeriod(tax === 'after' ? month - taxOf(month) : month)
 
   const everyone = inYear(catalog.salaries, filters.year)
-  const found = pick(catalog, filters)
+  const match = matchOf(catalog, filters)
+  const found = pick(catalog, filters, match.closest)
   const salaries = inYear(found, filters.year)
   const years = yearsIn(catalog.salaries)
 
   const change = (next: Partial<Filters>) => setFilters((now) => ({ ...now, ...next }))
 
-  const index = rowsOf(catalog, salaries, filters)
-  const only = index.length === 1 || (index.length && !salaries.length) ? index[0].job : null
+  const index = rowsOf(catalog, inYear(pick(catalog, filters, match.near), filters.year), filters, match)
+  const closest = index.filter((row) => match.closest(row.place) || salaries.some((salary) => salary.job === row.place))
+  const only = closest.length === 1 || (closest.length && !salaries.length) ? closest[0].job : null
   const address = pathOf(only ? { job: only.key } : filters.field && !filters.query ? { field: filters.field } : null)
   const field = catalog.fields.find((entry) => entry.key === (only?.field ?? filters.field))
   const nearby = everyone.filter((salary) => catalog.jobs[salary.job].field === field?.key)
@@ -108,7 +110,6 @@ function useStore(wire: Wire, path: string) {
 
   return {
     catalog,
-    allJobs: rowsOf(catalog, catalog.salaries.filter((salary) => salary.latest), EVERYTHING),
     index,
     years,
     filters,

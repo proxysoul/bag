@@ -31,7 +31,7 @@ export function App() {
   
         <h1 className="pt-12 text-4xl font-semibold tracking-tight text-balance lg:pt-20 lg:text-6xl">{text.title}</h1>
   
-        <div className="sticky top-3 z-10 mt-6 rounded-xl border bg-card shadow-[0_6px_24px_-12px_rgb(20_40_80/0.35)] transition-colors focus-within:border-foreground/50 lg:mt-9 lg:flex lg:items-center lg:pr-2">
+        <div data-search className="sticky top-3 z-10 mt-6 scroll-mt-3 rounded-xl border bg-card shadow-[0_6px_24px_-12px_rgb(20_40_80/0.35)] transition-colors focus-within:border-foreground/50 lg:mt-9 lg:flex lg:items-center lg:pr-2">
           <SearchField className="h-14 lg:h-15 lg:flex-1" />
           <div className="hidden gap-1 lg:flex">
             <Filters />

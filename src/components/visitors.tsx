@@ -4,6 +4,7 @@ import * as motion from 'motion/react-m'
 import { Flag, UNKNOWN } from '@/components/flag'
 import { Rolling } from '@/components/rolling'
 import { Score } from '@/components/score'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { Viewers } from '@/live/protocol'
 import { settle } from '@/lib/motion'
 import { grouped } from '@/lib/format'
@@ -13,6 +14,31 @@ const SHOWN = 8
 const Globe = lazy(() => import('@/components/globe'))
 const names = new Intl.DisplayNames('en', { type: 'region' })
 const whole = (value: number) => grouped(Math.round(value)) || '0'
+const row = 'grid h-5 grid-cols-[1.25rem_7rem_1fr_3rem] items-center gap-3'
+
+const GlobeSkeleton = () => (
+  <div className="grid size-full place-items-center">
+    <Skeleton className="size-3/4 rounded-full bg-hero" />
+  </div>
+)
+
+const RowSkeleton = () => (
+  <li className={row}>
+    <Skeleton className="size-5 rounded-full" />
+    <Skeleton className="h-3.5 w-20" />
+    <Skeleton className="h-2 rounded-full" />
+    <Skeleton className="ml-auto h-3.5 w-6" />
+  </li>
+)
+
+const Count = ({ label, value }: { label: string; value?: number }) => (
+  <div>
+    <dt className="text-sm text-muted-foreground">{label}</dt>
+    <dd className="flex h-9 items-center text-3xl font-semibold tracking-tight">
+      {value === undefined ? <Skeleton className="h-7 w-14" /> : <Rolling value={value} format={whole} />}
+    </dd>
+  </div>
+)
 
 export function Visitors({ viewers }: { viewers: Viewers | null }) {
   const countries = viewers?.countries ?? []
@@ -22,44 +48,37 @@ export function Visitors({ viewers }: { viewers: Viewers | null }) {
   return (
     <section className="grid items-center gap-x-20 gap-y-10 lg:grid-cols-2">
       <div ref={stage} className="mx-auto aspect-square w-full max-w-115">
-        {near && (
-          <Suspense>
+        {near ? (
+          <Suspense fallback={<GlobeSkeleton />}>
             <Globe countries={countries} />
           </Suspense>
+        ) : (
+          <GlobeSkeleton />
         )}
       </div>
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">{text.visitors}</h2>
         <dl className="mt-6 flex gap-12">
-          <div>
-            <dt className="text-sm text-muted-foreground">{text.hereNow}</dt>
-            <dd className="text-3xl font-semibold tracking-tight">
-              <Rolling value={viewers?.now ?? 0} format={whole} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">{text.visits}</dt>
-            <dd className="text-3xl font-semibold tracking-tight">
-              <Rolling value={viewers?.visits ?? 0} format={whole} />
-            </dd>
-          </div>
+          <Count label={text.hereNow} value={viewers?.now} />
+          <Count label={text.visits} value={viewers?.visits} />
         </dl>
-        {viewers?.score && <Score score={viewers.score} />}
-        <ul className="mt-8 grid min-h-60 content-start gap-3 text-sm">
-            {countries.slice(0, SHOWN).map((country) => (
-              <motion.li key={country.code} layout="position" transition={settle} className="grid grid-cols-[1.25rem_7rem_1fr_3rem] items-center gap-3">
-                <Flag code={country.code} />
-                <span className="truncate">{country.code === UNKNOWN ? text.unknown : names.of(country.code)}</span>
-                <motion.span
-                  className="block h-2 origin-left rounded-full bg-chart-soft"
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: country.visits / most }}
-                  transition={settle}
-                />
-                <Rolling value={country.visits} format={whole} className="text-right text-muted-foreground" />
-              </motion.li>
-            ))}
+        <ul className="mt-8 grid min-h-61 content-start gap-3 text-sm">
+          {!viewers && Array.from({ length: SHOWN }, (_, place) => <RowSkeleton key={place} />)}
+          {countries.slice(0, SHOWN).map((country) => (
+            <motion.li key={country.code} layout="position" transition={settle} className={row}>
+              <Flag code={country.code} />
+              <span className="truncate">{country.code === UNKNOWN ? text.unknown : names.of(country.code)}</span>
+              <motion.span
+                className="block h-2 origin-left rounded-full bg-chart-soft"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: country.visits / most }}
+                transition={settle}
+              />
+              <Rolling value={country.visits} format={whole} className="text-right text-muted-foreground" />
+            </motion.li>
+          ))}
         </ul>
+        {viewers?.score && <Score score={viewers.score} />}
       </div>
     </section>
   )

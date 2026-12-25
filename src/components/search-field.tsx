@@ -8,6 +8,8 @@ import { useSalaries } from '@/data/store'
 import { cn } from '@/lib/utils'
 import { text } from '@/strings'
 
+const PHONE = 1024
+
 export function SearchField({ className }: { className?: string }) {
   const { filters, change } = useSalaries()
   const { ref, play } = useLively()
@@ -21,13 +23,18 @@ export function SearchField({ className }: { className?: string }) {
         spellCheck={false}
         value={filters.query}
         placeholder={text.searchHint}
-        onChange={(event) => search(event.target.value)}
+        enterKeyHint="search"
+        onFocus={(event) => {
+          if (innerWidth < PHONE) event.target.closest('[data-search]')?.scrollIntoView({ behavior: 'smooth' })
+        }}
+        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+      onChange={(event) => search(event.target.value)}
         className="h-full border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
       />
       <AnimatePresence initial={false}>
         {filters.query && (
           <motion.span initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={{ duration: 0.15 }}>
-            <IconButton type="button" variant="ghost" size="icon" icon={XIcon} title={text.clear} className="-mr-2 size-8" onClick={() => search('')} />
+            <IconButton type="button" variant="ghost" size="icon" icon={XIcon} title={text.clear} className="-mr-2 size-10" onClick={() => search('')} />
           </motion.span>
         )}
       </AnimatePresence>

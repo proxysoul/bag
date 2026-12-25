@@ -1,4 +1,4 @@
-import type { Band, Catalog, Filters, Salary } from './types'
+import type { Band, Salary } from './types'
 
 export const BANDS: { key: Band; from: number }[] = [
   { key: 'b0', from: 0 },
@@ -49,34 +49,6 @@ export function shareBelow(salaries: Salary[], amount: number) {
   if (!salaries.length) return 0
   const below = salaries.reduce((sum, salary) => sum + (salary.amount < amount ? 1 : salary.amount === amount ? 0.5 : 0), 0)
   return Math.round((below / salaries.length) * 100)
-}
-
-export const plain = (value: string) =>
-  value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-
-export function matcher(catalog: Catalog, filters: Filters) {
-  const words = plain(filters.query).split(/\s+/).filter(Boolean)
-  const fields = new Map(catalog.fields.map((field) => [field.key, field.label]))
-  return (place: number, region = '') => {
-    const job = catalog.jobs[place]
-    if (filters.field && job.field !== filters.field) return false
-    if (filters.job) return job.key === filters.job
-    const name = plain(`${job.label} ${fields.get(job.field)} ${region}`)
-    return words.every((word) => name.includes(word))
-  }
-}
-
-export function pick(catalog: Catalog, filters: Filters) {
-  const named = matcher(catalog, filters)
-  return catalog.salaries.filter((salary) => {
-    const region = catalog.regions[salary.region]
-    if (filters.region && region?.key !== filters.region) return false
-    if (filters.band && bandOf(salary.years)?.key !== filters.band) return false
-    return named(salary.job, region?.label)
-  })
 }
 
 export const inYear = (salaries: Salary[], year: number | null) =>

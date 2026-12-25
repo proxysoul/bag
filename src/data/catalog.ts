@@ -1,4 +1,5 @@
-import { inYear, pick, summarize } from './stats'
+import { matchOf, pick } from './search'
+import { inYear, summarize } from './stats'
 import { ALL_JOBS, type Catalog, type Filters, type Wire } from './types'
 
 export const EVERYTHING: Filters = { query: '', job: null, field: null, region: null, band: null, year: null }
@@ -56,7 +57,8 @@ export function officialOf(catalog: Catalog, job: string | null) {
 }
 
 export function overviewOf(topic: Topic, catalog: Catalog) {
-  const salaries = inYear(pick(catalog, filtersOf(topic, catalog)), null)
+  const filters = filtersOf(topic, catalog)
+  const salaries = inYear(pick(catalog, filters, matchOf(catalog, filters).closest), null)
   const official = topic && 'field' in topic ? null : (officialOf(catalog, topic && topic.job).at(-1) ?? null)
   return { label: labelOf(topic, catalog), salaries, summary: summarize(salaries), official }
 }

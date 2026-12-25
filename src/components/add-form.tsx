@@ -10,7 +10,7 @@ import { MOST_PAY, MOST_YEARS } from '@/data/types'
 import { useNewSalary } from '@/data/use-new-salary'
 import { text } from '@/strings'
 
-const box = 'h-10 w-full rounded-md border bg-card px-3 text-sm transition-colors focus:border-foreground focus-visible:border-foreground data-[size=default]:h-10 md:text-sm dark:bg-card dark:hover:bg-card'
+const box = 'h-11 w-full rounded-md border bg-card px-3 text-base transition-colors focus:border-foreground focus-visible:border-foreground data-[size=default]:h-11 md:text-sm dark:bg-card dark:hover:bg-card'
 
 const Cell = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="grid min-w-0 gap-1.5">
@@ -51,10 +51,10 @@ export function AddForm({ onClose, onAdded }: Props) {
       </Cell>
       <p className="h-5 text-sm text-mark">{state === 'busy' ? text.busy : state === 'failed' && text.failed}</p>
       <div className="flex gap-2">
-        <IconButton type="submit" icon={CheckIcon} disabled={!ready || state === 'sending'} className="h-10 flex-1">
+        <IconButton type="submit" icon={CheckIcon} disabled={!ready || state === 'sending'} className="h-11 flex-1">
           {text.send}
         </IconButton>
-        <IconButton type="button" variant="ghost" size="icon" icon={XIcon} title={text.close} className="size-10" onClick={onClose} />
+        <IconButton type="button" variant="ghost" size="icon" icon={XIcon} title={text.close} className="size-11" onClick={onClose} />
       </div>
     </form>
   )

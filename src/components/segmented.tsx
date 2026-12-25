@@ -8,7 +8,7 @@ type Props<T extends string> = { options: { key: T; label: string }[]; value: T;
 export function Segmented<T extends string>({ options, value, onChange }: Props<T>) {
   const id = useId()
   return (
-    <div className="flex h-9 rounded-md border bg-card p-0.5 text-sm">
+    <div className="flex h-11 rounded-md lg:h-9 border bg-card p-0.5 text-sm">
       {options.map(({ key, label }) => (
         <button
           key={key}
