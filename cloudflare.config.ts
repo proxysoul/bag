@@ -10,7 +10,7 @@ export default defineConfig({
     assets: { runWorkerFirst: ['/', '/job/*', '/work/*', '/sv', '/sv/*', '/en', '/en/*', '/og/*', '/api/*'] },
     env: {
       ASSETS: bindings.assets(),
-      DB: bindings.d1({ name: 'bag', id: '00000000-0000-4000-8000-000000000001' }),
+      DB: bindings.d1({ name: 'bag', id: 'your-d1-database-id' }),
       ROOM: bindings.durableObject({ worker: 'bag', exportName: 'Room' }),
       ADD_LIMIT: bindings.rateLimit({ namespace: '5199', simple: { limit: 4, period: 60 } }),
     },
