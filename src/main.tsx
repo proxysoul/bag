@@ -10,6 +10,15 @@ function element(id: string) {
   return found
 }
 
+const RELOADED = 'reloaded'
+const PAUSE = 10_000
+
+addEventListener('vite:preloadError', () => {
+  if (Date.now() - Number(sessionStorage.getItem(RELOADED)) < PAUSE) return
+  sessionStorage.setItem(RELOADED, String(Date.now()))
+  location.reload()
+})
+
 const wire = JSON.parse(element('wire').textContent) as Wire
 
 hydrateRoot(
