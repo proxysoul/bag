@@ -2,11 +2,11 @@ import { ImageResponse } from '@cf-wasm/og/workerd'
 import regular from '@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-400-normal.woff?inline'
 import bold from '@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-600-normal.woff?inline'
 import { readAddress } from '@/data/address'
-import { answerOf, converter, type Spot, spotsOf } from '@/data/answer'
+import { answerOf, converter, rateOf, type Spot, spotsOf } from '@/data/answer'
 import { readCard, type Shape } from '@/data/card-address'
 import { catalogOf } from '@/data/catalog'
 import { shareBelow } from '@/data/stats'
-import { amount, kronor, thousands } from '@/lib/format'
+import { moneyIn } from '@/lib/format'
 import { LOGO } from '@/lib/logo'
 import { splitPath, strings } from '@/strings'
 import { readSalaries } from './salaries'
@@ -47,9 +47,10 @@ export async function card(request: Request, env: Env, context: ExecutionContext
   const { shape, address } = readCard(url)
   const text = strings[splitPath(address.split('?')[0]).language ?? 'sv']
   const catalog = catalogOf(await readSalaries(env.DB), text)
-  const { filters, period, tax, pay: mine } = readAddress(address, catalog)
+  const { filters, period, tax, currency, pay: mine } = readAddress(address, catalog)
   const answer = answerOf(catalog, filters, text)
-  const { convert } = converter(period, tax)
+  const { convert } = converter(period, tax, rateOf(catalog.rates, currency))
+  const money = moneyIn(text.code, currency)
   const { written, pay, lower, upper, line, searched, label, place, officialNow, crowd } = answer
   const spots = spotsOf(line, mine)
   const most = Math.max(1, ...spots.map((spot) => spot.pay))
@@ -100,14 +101,14 @@ export async function card(request: Request, env: Env, context: ExecutionContext
           <div style={{ display: 'flex', flexDirection: mine && !tall ? 'column' : 'row', gap: tall ? 72 : 14, marginTop: tall ? 44 : 26 }}>
             <Figure
               label={written || !officialNow ? text.normal : `${text.officialPay}, ${text.scb} ${officialNow.year}`}
-              value={kronor(convert(pay))}
+              value={money.full(convert(pay))}
               size={mine ? (tall ? 84 : 62) : tall ? 116 : 92}
               colour={INK}
             />
-            {mine && <Figure label={text.cardMine} value={kronor(convert(mine))} size={tall ? 84 : 62} colour={MARK} />}
+            {mine && <Figure label={text.cardMine} value={money.full(convert(mine))} size={tall ? 84 : 62} colour={MARK} />}
           </div>
           <span style={{ marginTop: tall ? 26 : 14, fontSize: tall ? 32 : 25, color: mine ? MARK : INK }}>
-            {mine ? text.cardBelow(shareBelow(crowd.salaries, mine)) : lower && upper ? text.half(amount(convert(lower)), amount(convert(upper))) : ''}
+            {mine ? text.cardBelow(shareBelow(crowd.salaries, mine)) : lower && upper ? text.half(money.first(convert(lower)), money.full(convert(upper))) : ''}
           </span>
           <span style={{ marginTop: 6, fontSize: tall ? 28 : 22, color: QUIET }}>{unit}</span>
         </div>
@@ -116,7 +117,7 @@ export async function card(request: Request, env: Env, context: ExecutionContext
           {spots.map((spot) => (
             <div key={spot.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: each, color: spot.mine ? MARK : INK }}>
               <span style={{ fontSize: bars.text, fontWeight: 600 }}>
-                {tall && period === 'month' ? amount(convert(spot.pay)) : thousands(convert(spot.pay))}
+                {tall && period === 'month' ? money.amount(convert(spot.pay)) : money.short(convert(spot.pay))}
               </span>
               <Person size={bars.text * HEAD} fill={spot.mine ? MARK : INK} />
               <div

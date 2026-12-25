@@ -39,7 +39,7 @@ export function Here({ viewers }: { viewers: Viewers | null }) {
             {viewers.score && (
               <span className="flex items-center gap-2">
                 <Stars score={(viewers.score.data + viewers.score.app) / 2} size={15} />
-                <Rolling value={(viewers.score.data + viewers.score.app) / 2} format={tenth} className="proportional-nums" />
+                <Rolling value={(viewers.score.data + viewers.score.app) / 2} format={(value) => tenth(value, text.code)} className="proportional-nums" />
               </span>
             )}
           </span>

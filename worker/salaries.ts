@@ -1,6 +1,7 @@
 import { fromSubmission, jobKey, monthlySek, type SqlRow, toSql } from '../db/rows.ts'
 import { FIELDS, type Field, type OfficialPay, REGIONS, type Region, type Salary, submissionSchema } from '../db/schema.ts'
 import { ALL_JOBS, LEAST_PAY, MOST_PAY, MOST_YEARS, type NewSalary, type Wire } from '../src/data/types.ts'
+import { keepFresh, type StoredRates } from './rates'
 
 type Now = { monthly_sek: number } & Pick<Salary, 'id' | 'posted_month' | 'job_key' | 'job_title' | 'job_title_en' | 'field' | 'region' | 'years_experience'>
 type Past = Pick<Salary, 'amount' | 'currency' | 'period'> & {
@@ -25,7 +26,7 @@ export function readSalaries(db: D1Database) {
 }
 
 async function loadSalaries(db: D1Database): Promise<Wire> {
-  const [stored, history, scb] = await db.batch([
+  const [stored, history, scb, exchange] = await db.batch([
     db.prepare(
       'SELECT id, posted_month, monthly_sek, job_key, job_title, job_title_en, field, region, years_experience FROM salaries WHERE monthly_sek IS NOT NULL ORDER BY posted_month, id',
     ),
@@ -33,6 +34,7 @@ async function loadSalaries(db: D1Database): Promise<Wire> {
       'SELECT salary_id, year, years_experience, amount, currency, period, job_title FROM salary_history WHERE year IS NOT NULL ORDER BY salary_id, step',
     ),
     db.prepare('SELECT * FROM official_pay WHERE year >= ? ORDER BY job_title, year').bind(SAME_METHOD_SINCE),
+    db.prepare('SELECT eur, usd, checked_at FROM rates'),
   ])
   const now = stored.results as Now[]
   const past = Map.groupBy(history.results as Past[], (entry) => entry.salary_id)
@@ -78,7 +80,7 @@ async function loadSalaries(db: D1Database): Promise<Wire> {
   ])
   const source = pay.length ? { name: pay[0].source_name, url: pay[0].source_url } : null
 
-  return { jobs, fields: choices(FIELDS), regions, rows, official, source }
+  return { jobs, fields: choices(FIELDS), regions, rows, official, source, rates: keepFresh(db, (exchange.results as StoredRates[])[0]) }
 }
 
 const insert = (db: D1Database, table: string, row: SqlRow) => {

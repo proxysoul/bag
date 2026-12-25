@@ -1,11 +1,13 @@
 import { joinPath, type Language, splitPath } from '@/strings'
 import { filtersOf, pathOf, topicOf } from './catalog'
 import { BANDS } from './stats'
-import { type Catalog, type Choice, type Filters, type Job, LEAST_PAY, MOST_PAY } from './types'
+import { type Catalog, type Choice, type Currency, type Filters, type Job, LEAST_PAY, MOST_PAY } from './types'
 
 export type Period = 'month' | 'year'
 export type Tax = 'before' | 'after'
-export type View = { filters: Filters; period: Period; tax: Tax; pay: number | null }
+export type View = { filters: Filters; period: Period; tax: Tax; currency: Currency; pay: number | null }
+
+export const CURRENCIES: Currency[] = ['kr', 'eur', 'usd']
 
 const known = (options: Choice[], key: string | null) => options.find((option) => option.key === key)?.key ?? null
 
@@ -26,11 +28,12 @@ export function readAddress(href: string, catalog: Catalog): View {
     },
     period: asked.get('per') === 'year' ? 'year' : 'month',
     tax: asked.get('tax') === 'after' ? 'after' : 'before',
+    currency: CURRENCIES.find((currency) => currency === asked.get('cur')) ?? 'kr',
     pay: pay >= LEAST_PAY && pay <= MOST_PAY ? pay : null,
   }
 }
 
-export function writeAddress({ filters, period, tax, pay }: View, only: Job | null, language: Language | null) {
+export function writeAddress({ filters, period, tax, currency, pay }: View, only: Job | null, language: Language | null) {
   const topic = only ? { job: only.key } : filters.field && !filters.query ? { field: filters.field } : null
   const asked = new URLSearchParams()
   if (!only && filters.query.trim()) asked.set('q', filters.query.trim())
@@ -40,7 +43,8 @@ export function writeAddress({ filters, period, tax, pay }: View, only: Job | nu
   if (filters.year) asked.set('year', String(filters.year))
   if (period === 'year') asked.set('per', period)
   if (tax === 'after') asked.set('tax', tax)
-  if (pay) asked.set('pay', String(pay))
+  if (currency !== 'kr') asked.set('cur', currency)
+  if (pay) asked.set('pay', String(Math.round(pay)))
   const query = asked.toString()
   return joinPath(language, pathOf(topic)) + (query && `?${query}`)
 }

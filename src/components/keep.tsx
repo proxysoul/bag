@@ -1,14 +1,13 @@
 import * as motion from 'motion/react-m'
 import { Rolling } from '@/components/rolling'
 import { useSalaries } from '@/data/store'
-import { kronor } from '@/lib/format'
 import { settle } from '@/lib/motion'
 import { taxOf } from '@/lib/tax'
 import { useText } from '@/strings/language'
 
 export function Keep({ pay }: { pay: number }) {
   const text = useText()
-  const { inPeriod } = useSalaries()
+  const { inPeriod, money } = useSalaries()
   const tax = taxOf(pay)
   const kept = pay ? (pay - tax) / pay : 1
   return (
@@ -20,11 +19,11 @@ export function Keep({ pay }: { pay: number }) {
       <div className="mt-2 flex justify-between gap-4">
         <p>
           <span className="block text-muted-foreground">{text.keep}</span>
-          <Rolling value={inPeriod(pay - tax)} format={kronor} className="font-medium" />
+          <Rolling value={inPeriod(pay - tax)} format={money.full} className="font-medium" />
         </p>
         <p className="text-right">
           <span className="block text-muted-foreground">{text.tax}</span>
-          <Rolling value={inPeriod(tax)} format={kronor} className="font-medium" />
+          <Rolling value={inPeriod(tax)} format={money.full} className="font-medium" />
         </p>
       </div>
     </div>

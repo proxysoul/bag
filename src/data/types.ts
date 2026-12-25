@@ -23,6 +23,9 @@ export type Official = {
   line: number[]
 }
 
+export type Currency = 'kr' | 'eur' | 'usd'
+export type Rates = { eur: number; usd: number }
+
 type Source = { name: string; url: string }
 
 export type Wire = {
@@ -32,6 +35,7 @@ export type Wire = {
   rows: [person: number, job: number, region: number, years: number | null, amount: number, date: string, latest: 0 | 1][]
   official: [job: number, year: number, p10: number | null, lower: number | null, middle: number, upper: number | null, p90: number | null][]
   source: Source | null
+  rates: Rates
 }
 
 export type Catalog = Omit<Wire, 'rows' | 'official' | 'jobs'> & { jobs: Job[]; salaries: Salary[]; official: Official[] }

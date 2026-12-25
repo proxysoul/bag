@@ -1,0 +1,9 @@
+CREATE TABLE rates (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  day TEXT NOT NULL,
+  eur REAL NOT NULL CHECK (eur > 0),
+  usd REAL NOT NULL CHECK (usd > 0),
+  checked_at INTEGER NOT NULL
+);
+
+INSERT INTO rates VALUES (1, '2026-12-24', 1 / 11.2380, 1.0695 / 11.2380, 0);

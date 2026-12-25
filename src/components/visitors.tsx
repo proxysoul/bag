@@ -13,7 +13,7 @@ import { useText } from '@/strings/language'
 const PLACES = [1, 2, 3, 4, 5, 6, 7, 8]
 const Globe = lazy(() => import('@/components/globe'))
 const names = { sv: new Intl.DisplayNames('sv', { type: 'region' }), en: new Intl.DisplayNames('en', { type: 'region' }) }
-const whole = (value: number) => grouped(Math.round(value)) || '0'
+const whole = { sv: (value: number) => grouped(Math.round(value), 'sv') || '0', en: (value: number) => grouped(Math.round(value), 'en') || '0' }
 const row = 'grid h-5 grid-cols-[1.25rem_7rem_1fr_3rem] items-center gap-3'
 
 const GlobeSkeleton = () => (
@@ -31,14 +31,17 @@ const RowSkeleton = () => (
   </li>
 )
 
-const Count = ({ label, value }: { label: string; value?: number }) => (
-  <div>
-    <dt className="text-sm text-muted-foreground">{label}</dt>
-    <dd className="flex h-9 items-center text-3xl font-semibold tracking-tight">
-      {value === undefined ? <Skeleton className="h-7 w-14" /> : <Rolling value={value} format={whole} />}
-    </dd>
-  </div>
-)
+const Count = ({ label, value }: { label: string; value?: number }) => {
+  const text = useText()
+  return (
+    <div>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="flex h-9 items-center text-3xl font-semibold tracking-tight">
+        {value === undefined ? <Skeleton className="h-7 w-14" /> : <Rolling value={value} format={whole[text.code]} />}
+      </dd>
+    </div>
+  )
+}
 
 export function Visitors({ viewers }: { viewers: Viewers | null }) {
   const text = useText()
@@ -75,7 +78,7 @@ export function Visitors({ viewers }: { viewers: Viewers | null }) {
                 animate={{ scaleX: country.visits / most }}
                 transition={settle}
               />
-              <Rolling value={country.visits} format={whole} className="text-right text-muted-foreground" />
+              <Rolling value={country.visits} format={whole[text.code]} className="text-right text-muted-foreground" />
             </motion.li>
           ))}
         </ul>

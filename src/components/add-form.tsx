@@ -24,7 +24,7 @@ type Props = { onClose: () => void; onAdded: () => void }
 
 export function AddForm({ onClose, onAdded }: Props) {
   const text = useText()
-  const { catalog } = useSalaries()
+  const { catalog, currency } = useSalaries()
   const { draft, set, ready, state, send } = useNewSalary()
 
   const submit = async (event: FormEvent) => {
@@ -48,7 +48,7 @@ export function AddForm({ onClose, onAdded }: Props) {
       <Cell label={text.addYears}>
         <NumberField className={box} most={MOST_YEARS} value={draft.years} onChange={(years) => set({ years })} />
       </Cell>
-      <Cell label={text.addPay}>
+      <Cell label={currency === 'kr' ? text.addPay : `${text.addPay}, kr`}>
         <NumberField className={box} most={MOST_PAY} value={draft.amount} onChange={(amount) => set({ amount })} />
       </Cell>
       <p className="h-5 text-sm text-mark">{state === 'busy' ? text.busy : state === 'failed' && text.failed}</p>

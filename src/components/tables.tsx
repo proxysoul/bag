@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import type { JobRow } from '@/data/answer'
 import { useSalaries } from '@/data/store'
 import type { Job, Salary } from '@/data/types'
-import { amount, day } from '@/lib/format'
+import { day } from '@/lib/format'
 import { settle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { useText } from '@/strings/language'
@@ -126,7 +126,7 @@ type View = 'jobs' | 'salaries'
 
 export function Tables() {
   const text = useText()
-  const { catalog, index, salaries, newest, change, convert } = useSalaries()
+  const { catalog, index, salaries, newest, change, convert, money } = useSalaries()
   const [view, setView] = useState<View>('jobs')
   const fieldOf = (key: string) => catalog.fields.find((field) => field.key === key)?.label ?? ''
   const jobOf = (salary: Salary) => catalog.jobs[salary.job]
@@ -211,11 +211,11 @@ export function Tables() {
                     />
                   </span>
                   {summary.count > 0 ? (
-                    <span className="w-16 text-right text-[0.9375rem] font-medium">{amount(convert(summary.middle))}</span>
+                    <span className="w-16 text-right text-[0.9375rem] font-medium">{money.amount(convert(summary.middle))}</span>
                   ) : (
                     <span className="flex items-center gap-2 text-muted-foreground">
                       <span className="official size-2.5 rounded-[2px] md:hidden" />
-                      <span className="md:hidden">{official && amount(convert(official.middle))}</span>
+                      <span className="md:hidden">{official && money.amount(convert(official.middle))}</span>
                     </span>
                   )}
                 </span>
@@ -227,7 +227,7 @@ export function Tables() {
               wide: true,
               right: true,
               sort: (a, b) => (a.official?.middle ?? 0) - (b.official?.middle ?? 0),
-              cell: ({ official }) => official && <span className="text-muted-foreground">{amount(convert(official.middle))}</span>,
+              cell: ({ official }) => official && <span className="text-muted-foreground">{money.amount(convert(official.middle))}</span>,
             },
           ]}
         />
@@ -267,7 +267,7 @@ export function Tables() {
               label: text.pay,
               right: true,
               sort: (a, b) => a.amount - b.amount,
-              cell: (salary) => <span className="text-[0.9375rem] font-medium">{amount(convert(salary.amount))}</span>,
+              cell: (salary) => <span className="text-[0.9375rem] font-medium">{money.amount(convert(salary.amount))}</span>,
             },
           ]}
         />

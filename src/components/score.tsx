@@ -21,7 +21,7 @@ export function Score({ score }: { score: Votes }) {
               <Stars score={value} />
             </dd>
             <dd className="text-muted-foreground">
-              <Rolling value={value} format={tenth} className="font-medium text-foreground proportional-nums" /> {text.outOf(BEST)}
+              <Rolling value={value} format={(value) => tenth(value, text.code)} className="font-medium text-foreground proportional-nums" /> {text.outOf(BEST)}
             </dd>
           </div>
         ))}

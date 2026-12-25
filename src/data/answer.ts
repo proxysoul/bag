@@ -4,14 +4,16 @@ import type { Period, Tax } from './address'
 import { officialOf } from './catalog'
 import { type Match, matchOf, pick } from './search'
 import { byBand, byYear, ENOUGH, ENOUGH_FOR_YEAR, inYear, lineUp, type Summary, summarize, yearsIn } from './stats'
-import type { Catalog, Filters, Job, Official, Salary } from './types'
+import type { Catalog, Currency, Filters, Job, Official, Rates, Salary } from './types'
 
 const MONTHS = 12
 
 export type JobRow = { place: number; job: Job; summary: Summary; official: Official | null }
 
-export const converter = (period: Period, tax: Tax) => {
-  const inPeriod = (month: number) => (period === 'year' ? month * MONTHS : month)
+export const rateOf = (rates: Rates, currency: Currency) => (currency === 'kr' ? 1 : rates[currency])
+
+export const converter = (period: Period, tax: Tax, rate: number) => {
+  const inPeriod = (month: number) => (period === 'year' ? month * MONTHS : month) * rate
   return { inPeriod, convert: (month: number) => inPeriod(tax === 'after' ? month - taxOf(month) : month) }
 }
 

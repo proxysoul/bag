@@ -5,14 +5,13 @@ import { Rolling } from '@/components/rolling'
 import { ShareButton } from '@/components/share'
 import { type Spot, spotsOf } from '@/data/answer'
 import { useSalaries } from '@/data/store'
-import { amount, thousands } from '@/lib/format'
 import { settle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { useText } from '@/strings/language'
 
 export function LineUp() {
   const text = useText()
-  const { answer, convert, marked, isFriend } = useSalaries()
+  const { answer, convert, money, marked, isFriend } = useSalaries()
   const { written, line } = answer
   const spots = spotsOf(line, marked)
   const most = Math.max(1, ...spots.map((spot) => spot.pay))
@@ -52,8 +51,8 @@ export function LineUp() {
                   animate={{ bottom: `${(spot.pay / most) * 100}%` }}
                   transition={{ ...settle, delay: index * 0.04 }}
                 >
-                  <Rolling value={convert(spot.pay)} format={amount} className="text-sm font-medium max-sm:hidden" />
-                  <Rolling value={convert(spot.pay)} format={thousands} className="text-xs font-medium sm:hidden" />
+                  <Rolling value={convert(spot.pay)} format={money.amount} className="text-sm font-medium max-sm:hidden" />
+                  <Rolling value={convert(spot.pay)} format={money.short} className="text-xs font-medium sm:hidden" />
                   <UserRound className="size-5 sm:size-6" fill="currentColor" strokeWidth={1.5} />
                 </motion.div>
               </div>

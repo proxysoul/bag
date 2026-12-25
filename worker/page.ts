@@ -1,9 +1,9 @@
 import { render } from 'app-html'
 import { readAddress, writeAddress } from '@/data/address'
-import { answerOf } from '@/data/answer'
+import { answerOf, rateOf } from '@/data/answer'
 import { cardOf } from '@/data/card-address'
 import { catalogOf, topicOf } from '@/data/catalog'
-import { kronor } from '@/lib/format'
+import { moneyIn } from '@/lib/format'
 import { type Language, splitPath, strings } from '@/strings'
 import { readSalaries } from './salaries'
 
@@ -18,7 +18,7 @@ export async function page(request: Request, env: Env) {
   const view = readAddress(pathname + search, catalog)
   const { label, searched, pay, only } = answerOf(catalog, view.filters, text)
   const addressIn = (spoken: Language) => writeAddress(view, only, spoken)
-  const title = searched && pay ? text.pageTitle(label, kronor(pay)) : text.title
+  const title = searched && pay ? text.pageTitle(label, moneyIn(language, view.currency).full(pay * rateOf(catalog.rates, view.currency))) : text.title
   const tags = {
     'og:type': 'website',
     'og:site_name': text.name,

@@ -1,11 +1,11 @@
 import { createContext, type ReactNode, use, useEffect, useState } from 'react'
-import { kronor } from '@/lib/format'
+import { moneyIn, rounded } from '@/lib/format'
 import { useLanguage } from '@/strings/language'
 import { type Period, readAddress, type Tax, writeAddress } from './address'
-import { answerOf, converter } from './answer'
+import { answerOf, converter, rateOf } from './answer'
 import { catalogOf, filtersOf } from './catalog'
 import { shareBelow, yearsIn } from './stats'
-import type { Catalog, Filters, NewSalary, Salary, Wire } from './types'
+import type { Catalog, Currency, Filters, NewSalary, Salary, Wire } from './types'
 
 export type Sent = 'saved' | 'busy' | 'failed'
 
@@ -35,18 +35,22 @@ function useStore(wire: Wire, href: string) {
   const [typed, setTyped] = useState(first.filters)
   const [period, setPeriod] = useState<Period>(first.period)
   const [tax, setTax] = useState<Tax>(first.tax)
-  const [yours, setYours] = useState<number | null>(null)
+  const [currency, setCurrency] = useState<Currency>(first.currency)
+  const [typedPay, setTypedPay] = useState<{ amount: number; currency: Currency } | null>(null)
   const [friend, setFriend] = useState(first.pay)
   const [newest, setNewest] = useState<number | null>(null)
 
   const filters: Filters = typed.job ? { ...typed, query: catalog.jobs.find((job) => job.key === typed.job)?.label ?? '' } : typed
   const answer = answerOf(catalog, filters, text)
   const { index, only, salaries, crowd, label, pay } = answer
+  const rate = rateOf(catalog.rates, currency)
+  const money = moneyIn(text.code, currency)
+  const yours = typedPay && typedPay.amount / rateOf(catalog.rates, typedPay.currency)
   const marked = yours ?? friend
   const isFriend = yours === null && friend !== null
-  const view = { filters, period, tax }
+  const view = { filters, period, tax, currency }
   const address = writeAddress({ ...view, pay: isFriend ? friend : null }, only, prefix)
-  const title = answer.searched && pay ? text.pageTitle(label, kronor(pay)) : text.title
+  const title = answer.searched && pay ? text.pageTitle(label, money.full(pay * rate)) : text.title
 
   useEffect(() => {
     history.replaceState(null, '', address)
@@ -65,12 +69,12 @@ function useStore(wire: Wire, href: string) {
     setNewest(catalog.salaries.length)
     setAdded((now) => [...now, newSalary(catalog, entry)])
     setTyped(filtersOf({ job: entry.job }, catalog))
-    setYours(entry.amount)
+    setTypedPay({ amount: entry.amount, currency: 'kr' })
     return 'saved'
   }
 
   return {
-    ...converter(period, tax),
+    ...converter(period, tax, rate),
     catalog,
     index,
     years: yearsIn(catalog.salaries),
@@ -82,9 +86,12 @@ function useStore(wire: Wire, href: string) {
     setPeriod,
     tax,
     setTax,
-    yours,
+    currency,
+    setCurrency,
+    money,
+    yours: yours && (typedPay.currency === currency ? typedPay.amount : rounded(currency, yours * rate)),
     setYours: (value: number | null) => {
-      setYours(value)
+      setTypedPay(value === null ? null : { amount: value, currency })
       setFriend(null)
     },
     marked,

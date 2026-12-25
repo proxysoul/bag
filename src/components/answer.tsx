@@ -4,14 +4,14 @@ import { OfficialSource } from '@/components/official-source'
 import { Rolling } from '@/components/rolling'
 import { Segmented } from '@/components/segmented'
 import { YourSalary } from '@/components/your-salary'
-import type { Period, Tax } from '@/data/address'
+import { CURRENCIES, type Period, type Tax } from '@/data/address'
 import { useSalaries } from '@/data/store'
-import { amount, kronor } from '@/lib/format'
+import { SIGNS } from '@/lib/format'
 import { useText } from '@/strings/language'
 
 export function Answer() {
   const text = useText()
-  const { answer, share, isFriend, convert, period, setPeriod, tax, setTax } = useSalaries()
+  const { answer, share, isFriend, convert, period, setPeriod, tax, setTax, currency, setCurrency, money } = useSalaries()
   const { summary, crowd, officialNow, written, pay, lower, upper } = answer
   const periods: { key: Period; label: string }[] = [
     { key: 'month', label: text.month },
@@ -21,6 +21,7 @@ export function Answer() {
     { key: 'before', label: text.before },
     { key: 'after', label: text.after },
   ]
+  const currencies = CURRENCIES.map((key) => ({ key, label: SIGNS[key] }))
 
   return (
     <section className="grid gap-x-16 gap-y-12 lg:grid-cols-[20rem_minmax(0,1fr)]">
@@ -40,12 +41,12 @@ export function Answer() {
             </>
           )}
         </p>
-        <Rolling value={convert(pay)} format={kronor} className="mt-0.5 block text-5xl font-semibold tracking-tight" />
-        <p className="mt-2 min-h-5 text-sm">{lower && upper ? text.half(amount(convert(lower)), amount(convert(upper))) : ''}</p>
+        <Rolling value={convert(pay)} format={money.full} className="mt-0.5 block text-5xl font-semibold tracking-tight" />
+        <p className="mt-2 min-h-5 text-sm">{lower && upper ? text.half(money.first(convert(lower)), money.full(convert(upper))) : ''}</p>
         {written && officialNow && (
           <p className="mt-3 flex items-center gap-2 text-sm whitespace-nowrap">
             <span className="official size-3 rounded-[3px]" />
-            <Rolling value={convert(officialNow.middle)} format={kronor} className="font-medium" />
+            <Rolling value={convert(officialNow.middle)} format={money.full} className="font-medium" />
             <span className="text-muted-foreground">
               {text.officialPay}, <OfficialSource name={text.scb} /> {officialNow.year}
             </span>
@@ -54,6 +55,9 @@ export function Answer() {
         <div className="mt-5 grid grid-cols-[5fr_6fr] gap-2 max-[350px]:grid-cols-1">
           <Segmented options={periods} value={period} onChange={setPeriod} />
           <Segmented options={taxes} value={tax} onChange={setTax} />
+          <div className="col-span-full">
+            <Segmented options={currencies} value={currency} onChange={setCurrency} />
+          </div>
         </div>
         <div className="mt-6">
           <Keep pay={pay} />
