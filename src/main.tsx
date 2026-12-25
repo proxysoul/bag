@@ -9,6 +9,6 @@ const wire = JSON.parse(document.getElementById('wire')!.textContent!) as Wire
 hydrateRoot(
   document.getElementById('root')!,
   <StrictMode>
-    <Root wire={wire} pathname={location.pathname} language={document.documentElement.lang as Language} />
+    <Root wire={wire} href={location.pathname + location.search} language={document.documentElement.lang as Language} />
   </StrictMode>,
 )

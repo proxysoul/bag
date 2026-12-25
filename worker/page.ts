@@ -1,28 +1,31 @@
-import { catalogOf, overviewOf, pathOf, topicOf } from '@/data/catalog'
+import { readAddress, writeAddress } from '@/data/address'
+import { answerOf } from '@/data/answer'
+import { cardOf } from '@/data/card-address'
+import { catalogOf, topicOf } from '@/data/catalog'
 import { kronor } from '@/lib/format'
-import { joinPath, splitPath, strings, type Language } from '@/strings'
+import { splitPath, strings, type Language } from '@/strings'
 import { render } from 'app-html'
-import { cardPath } from './card'
 import { readSalaries } from './salaries'
 
 export async function page(request: Request, env: Env) {
-  const { origin, pathname } = new URL(request.url)
+  const { origin, pathname, search } = new URL(request.url)
   const { language: asked, path } = splitPath(pathname)
   const language = asked ?? preferred(request)
   const text = strings[language]
   const [shell, wire] = await Promise.all([env.ASSETS.fetch(new URL('/', origin)), readSalaries(env.DB)])
   const catalog = catalogOf(wire, text)
   const topic = topicOf(path, catalog)
-  const { label, summary, official } = overviewOf(topic, catalog)
-  const pay = summary.count ? summary.middle : official?.middle
-  const title = label && pay ? text.pageTitle(label, kronor(pay)) : text.title
+  const view = readAddress(pathname + search, catalog)
+  const { label, searched, pay, only } = answerOf(catalog, view.filters, text)
+  const addressIn = (spoken: Language) => writeAddress(view, only, spoken)
+  const title = searched && pay ? text.pageTitle(label, kronor(pay)) : text.title
   const tags = {
     'og:type': 'website',
     'og:site_name': text.name,
     'og:title': title,
     'og:description': text.pageLine,
-    'og:url': origin + joinPath(language, pathOf(topic)),
-    'og:image': origin + cardPath(topic, language),
+    'og:url': origin + addressIn(language),
+    'og:image': origin + cardOf(addressIn(language), 'wide'),
     'og:image:width': '1200',
     'og:image:height': '630',
   }
@@ -45,14 +48,14 @@ export async function page(request: Request, env: Env) {
     .on('head', {
       element: (element) => {
         for (const [property, content] of Object.entries(tags)) element.append(tag('property', property, content), { html: true })
-        for (const other of ['sv', 'en'] as const) element.append(`<link rel="alternate" hreflang="${other}" href="${origin + joinPath(other, pathOf(topic))}" />`, { html: true })
+        for (const other of ['sv', 'en'] as const) element.append(`<link rel="alternate" hreflang="${other}" href="${safe(origin + addressIn(other))}" />`, { html: true })
         element.append(tag('name', 'description', text.pageLine), { html: true })
         element.append(tag('name', 'twitter:card', 'summary_large_image'), { html: true })
       },
     })
     .on('#root', {
       element: (element) => {
-        element.setInnerContent(render(wire, pathname, language), { html: true })
+        element.setInnerContent(render(wire, pathname + search, language), { html: true })
         element.after(`<script type="application/json" id="wire">${JSON.stringify(wire).replaceAll('<', '\\u003c')}</script>`, { html: true })
       },
     })

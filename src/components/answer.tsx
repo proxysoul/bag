@@ -4,15 +4,15 @@ import { OfficialSource } from '@/components/official-source'
 import { Rolling } from '@/components/rolling'
 import { Segmented } from '@/components/segmented'
 import { YourSalary } from '@/components/your-salary'
-import { shareBelow } from '@/data/stats'
-import { useSalaries, type Period, type Tax } from '@/data/store'
+import type { Period, Tax } from '@/data/address'
+import { useSalaries } from '@/data/store'
 import { amount, kronor } from '@/lib/format'
 import { useText } from '@/strings/language'
 
 export function Answer() {
   const text = useText()
-  const { answer, yours, convert, period, setPeriod, tax, setTax } = useSalaries()
-  const { summary, crowd, officialNow } = answer
+  const { answer, share, isFriend, convert, period, setPeriod, tax, setTax } = useSalaries()
+  const { summary, crowd, officialNow, written, pay, lower, upper } = answer
   const periods: { key: Period; label: string }[] = [
     { key: 'month', label: text.month },
     { key: 'year', label: text.year },
@@ -21,10 +21,6 @@ export function Answer() {
     { key: 'before', label: text.before },
     { key: 'after', label: text.after },
   ]
-  const written = summary.count > 0
-  const pay = written ? summary.middle : (officialNow?.middle ?? 0)
-  const lower = written ? summary.lower : officialNow?.lower
-  const upper = written ? summary.upper : officialNow?.upper
 
   return (
     <section className="grid gap-x-16 gap-y-12 lg:grid-cols-[20rem_minmax(0,1fr)]">
@@ -63,7 +59,7 @@ export function Answer() {
           <Keep pay={pay} />
         </div>
         <YourSalary className="mt-7" />
-        <p className="mt-2 min-h-5 text-sm text-mark">{yours !== null && text.below(shareBelow(crowd.salaries, yours), crowd.label)}</p>
+        <p className="mt-2 min-h-5 text-sm text-mark">{share !== null && (isFriend ? text.belowFriend : text.below)(share, crowd.label)}</p>
       </div>
       <LineUp />
     </section>

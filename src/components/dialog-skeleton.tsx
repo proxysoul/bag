@@ -24,6 +24,18 @@ export const AddSkeleton = () => (
   </div>
 )
 
+export const ShareSkeleton = () => (
+  <div className={cn(card, 'gap-5 p-6 sm:max-w-md')}>
+    <Skeleton className="h-4.5 w-20" />
+    <Skeleton className="mx-auto aspect-4/5 w-full max-w-[min(100%,46dvh)]" />
+    <div className="grid grid-cols-2 gap-2">
+      <Skeleton className="col-span-2 h-11" />
+      <Skeleton className="h-11" />
+      <Skeleton className="h-11" />
+    </div>
+  </div>
+)
+
 const LINES = 5
 
 export const PrivacySkeleton = () => (

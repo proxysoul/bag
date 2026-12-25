@@ -1,0 +1,46 @@
+import { joinPath, splitPath, type Language } from '@/strings'
+import { filtersOf, pathOf, topicOf } from './catalog'
+import { BANDS } from './stats'
+import { LEAST_PAY, MOST_PAY, type Catalog, type Choice, type Filters, type Job } from './types'
+
+export type Period = 'month' | 'year'
+export type Tax = 'before' | 'after'
+export type View = { filters: Filters; period: Period; tax: Tax; pay: number | null }
+
+const known = (options: Choice[], key: string | null) => options.find((option) => option.key === key)?.key ?? null
+
+export function readAddress(href: string, catalog: Catalog): View {
+  const url = new URL(href, 'https://bag')
+  const topic = topicOf(splitPath(url.pathname).path, catalog)
+  const asked = url.searchParams
+  const start = filtersOf(topic, catalog)
+  const pay = Math.round(Number(asked.get('pay')))
+  return {
+    filters: {
+      ...start,
+      query: start.job ? start.query : (asked.get('q') ?? ''),
+      field: start.field ?? known(catalog.fields, asked.get('work')),
+      region: known(catalog.regions, asked.get('place')),
+      band: BANDS.find((band) => String(band.from) === asked.get('years'))?.key ?? null,
+      year: Number(asked.get('year')) || null,
+    },
+    period: asked.get('per') === 'year' ? 'year' : 'month',
+    tax: asked.get('tax') === 'after' ? 'after' : 'before',
+    pay: pay >= LEAST_PAY && pay <= MOST_PAY ? pay : null,
+  }
+}
+
+export function writeAddress({ filters, period, tax, pay }: View, only: Job | null, language: Language | null) {
+  const topic = only ? { job: only.key } : filters.field && !filters.query ? { field: filters.field } : null
+  const asked = new URLSearchParams()
+  if (!only && filters.query.trim()) asked.set('q', filters.query.trim())
+  if (filters.field && !(topic && 'field' in topic)) asked.set('work', filters.field)
+  if (filters.region) asked.set('place', filters.region)
+  if (filters.band) asked.set('years', String(BANDS.find((band) => band.key === filters.band)?.from))
+  if (filters.year) asked.set('year', String(filters.year))
+  if (period === 'year') asked.set('per', period)
+  if (tax === 'after') asked.set('tax', tax)
+  if (pay) asked.set('pay', String(pay))
+  const query = asked.toString()
+  return joinPath(language, pathOf(topic)) + (query && `?${query}`)
+}

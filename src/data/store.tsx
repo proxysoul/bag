@@ -1,21 +1,15 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { kronor } from '@/lib/format'
-import { taxOf } from '@/lib/tax'
-import { joinPath } from '@/strings'
 import { useLanguage } from '@/strings/language'
-import { byBand, byYear, ENOUGH, ENOUGH_FOR_YEAR, inYear, summarize, yearsIn, type Summary } from './stats'
-import { catalogOf, filtersOf, officialOf, pathOf, topicOf } from './catalog'
-import { matchOf, pick, type Match } from './search'
-import type { Catalog, Filters, Job, NewSalary, Official, Salary, Wire } from './types'
+import { readAddress, writeAddress, type Period, type Tax } from './address'
+import { answerOf, converter } from './answer'
+import { catalogOf, filtersOf } from './catalog'
+import { shareBelow, yearsIn } from './stats'
+import type { Catalog, Filters, NewSalary, Salary, Wire } from './types'
 
-export type Period = 'month' | 'year'
-export type Tax = 'before' | 'after'
-export type JobRow = { place: number; job: Job; summary: Summary; official: Official | null }
 export type Sent = 'saved' | 'busy' | 'failed'
 
 const TOO_MANY = 429
-
-const MONTHS = 12
 
 function newSalary(catalog: Catalog, entry: NewSalary): Salary {
   const date = new Date().toISOString().slice(0, 7)
@@ -32,80 +26,34 @@ function newSalary(catalog: Catalog, entry: NewSalary): Salary {
   }
 }
 
-function rowsOf(catalog: Catalog, salaries: Salary[], filters: Filters, match: Match): JobRow[] {
-  const people = Map.groupBy(salaries, (salary) => salary.job)
-  const official = new Map<number | null, Official>()
-  if (!filters.region && !filters.band)
-    for (const entry of catalog.official) {
-      const known = official.get(entry.job)
-      if (filters.year ? entry.year === filters.year : !known || known.year < entry.year) official.set(entry.job, entry)
-    }
-  return catalog.jobs
-    .flatMap((job, place) => {
-      const own = people.get(place) ?? []
-      const beside = official.get(place) ?? null
-      return own.length || (beside && match.near(place)) ? [{ place, job, summary: summarize(own), official: beside }] : []
-    })
-    .sort((a, b) => match.rank(a.place) - match.rank(b.place) || b.summary.count - a.summary.count || a.job.label.localeCompare(b.job.label, 'sv'))
-}
-
-function useStore(wire: Wire, path: string) {
+function useStore(wire: Wire, href: string) {
   const { text, prefix } = useLanguage()
   const base = catalogOf(wire, text)
   const [added, setAdded] = useState<Salary[]>([])
   const catalog: Catalog = { ...base, salaries: [...base.salaries, ...added] }
-  const [typed, setTyped] = useState(() => filtersOf(topicOf(path, catalog), catalog))
-  const filters: Filters = typed.job ? { ...typed, query: catalog.jobs.find((job) => job.key === typed.job)?.label ?? '' } : typed
+  const [first] = useState(() => readAddress(href, catalog))
+  const [typed, setTyped] = useState(first.filters)
+  const [period, setPeriod] = useState<Period>(first.period)
+  const [tax, setTax] = useState<Tax>(first.tax)
   const [yours, setYours] = useState<number | null>(null)
-  const [period, setPeriod] = useState<Period>('month')
-  const [tax, setTax] = useState<Tax>('before')
+  const [friend, setFriend] = useState(first.pay)
   const [newest, setNewest] = useState<number | null>(null)
 
-  const inPeriod = (month: number) => (period === 'year' ? month * MONTHS : month)
-  const convert = (month: number) => inPeriod(tax === 'after' ? month - taxOf(month) : month)
-
-  const everyone = inYear(catalog.salaries, filters.year)
-  const match = matchOf(catalog, filters)
-  const found = pick(catalog, filters, match.closest)
-  const salaries = inYear(found, filters.year)
-  const years = yearsIn(catalog.salaries)
-
-  const change = (next: Partial<Filters>) => setTyped((now) => ({ ...now, ...next }))
-
-  const index = rowsOf(catalog, inYear(pick(catalog, filters, match.near), filters.year), filters, match)
-  const closest = index.filter((row) => match.closest(row.place) || salaries.some((salary) => salary.job === row.place))
-  const only = closest.length === 1 || (closest.length && !salaries.length) ? closest[0].job : null
-  const address = pathOf(only ? { job: only.key } : filters.field && !filters.query ? { field: filters.field } : null)
-  const field = catalog.fields.find((entry) => entry.key === (only?.field ?? filters.field))
-  const nearby = everyone.filter((salary) => catalog.jobs[salary.job].field === field?.key)
-  const searched = Boolean(filters.query || filters.field || filters.region || filters.band)
-  const official = filters.region || filters.band || (searched && !only) ? [] : officialOf(catalog, only?.key ?? null)
-  const label = only?.label ?? (filters.query.trim() || field?.label || (searched ? text.selection : text.everyone))
-  const answer = {
-    label,
-    other: only?.other ?? null,
-    official,
-    officialNow: (filters.year ? official.find((entry) => entry.year === filters.year) : official.at(-1)) ?? null,
-    summary: summarize(salaries),
-    salaries,
-    crowd:
-      salaries.length >= ENOUGH
-        ? { label, salaries }
-        : nearby.length >= ENOUGH && field
-          ? { label: field.label, salaries: nearby }
-          : { label: text.everyone, salaries: everyone },
-    bands: byBand(salaries, text.band).filter((group) => group.count),
-    perYear: byYear(found, years).filter((group) => group.count >= ENOUGH_FOR_YEAR),
-  }
-
-  const href = joinPath(prefix, address)
-  const pay = answer.summary.count ? answer.summary.middle : answer.officialNow?.middle
-  const title = address !== '/' && pay ? text.pageTitle(label, kronor(pay)) : text.title
+  const filters: Filters = typed.job ? { ...typed, query: catalog.jobs.find((job) => job.key === typed.job)?.label ?? '' } : typed
+  const answer = answerOf(catalog, filters, text)
+  const { index, only, salaries, crowd, label, pay } = answer
+  const marked = yours ?? friend
+  const isFriend = yours === null && friend !== null
+  const view = { filters, period, tax }
+  const address = writeAddress({ ...view, pay: isFriend ? friend : null }, only, prefix)
+  const title = answer.searched && pay ? text.pageTitle(label, kronor(pay)) : text.title
 
   useEffect(() => {
-    history.replaceState(null, '', href)
+    history.replaceState(null, '', address)
     document.title = title
-  }, [href, title])
+  }, [address, title])
+
+  const change = (next: Partial<Filters>) => setTyped((now) => ({ ...now, ...next }))
 
   async function add(entry: NewSalary): Promise<Sent> {
     const response = await fetch('/api/salaries', {
@@ -122,9 +70,10 @@ function useStore(wire: Wire, path: string) {
   }
 
   return {
+    ...converter(period, tax),
     catalog,
     index,
-    years,
+    years: yearsIn(catalog.salaries),
     filters,
     change,
     salaries,
@@ -133,10 +82,16 @@ function useStore(wire: Wire, path: string) {
     setPeriod,
     tax,
     setTax,
-    inPeriod,
-    convert,
     yours,
-    setYours,
+    setYours: (value: number | null) => {
+      setYours(value)
+      setFriend(null)
+    },
+    marked,
+    isFriend,
+    share: marked === null ? null : shareBelow(crowd.salaries, marked),
+    shareAddress: (withPay: boolean) => writeAddress({ ...view, pay: withPay ? yours : null }, only, text.code),
+    title,
     add,
     newest,
   }
@@ -144,8 +99,8 @@ function useStore(wire: Wire, path: string) {
 
 const Store = createContext<ReturnType<typeof useStore> | null>(null)
 
-export function SalaryProvider({ wire, path, children }: { wire: Wire; path: string; children: ReactNode }) {
-  return <Store value={useStore(wire, path)}>{children}</Store>
+export function SalaryProvider({ wire, href, children }: { wire: Wire; href: string; children: ReactNode }) {
+  return <Store value={useStore(wire, href)}>{children}</Store>
 }
 
 export function useSalaries() {

@@ -15,16 +15,19 @@ export function useLively() {
   return { ref, play }
 }
 
-type Props = ComponentProps<typeof Button> & { icon: AnimatedIcon; iconSize?: number; after?: boolean }
+type Props = ComponentProps<typeof Button> & { icon: AnimatedIcon; iconSize?: number; asLink?: ComponentProps<'a'> }
 
-export function IconButton({ icon: Icon, iconSize = 16, after, children, ...props }: Props) {
+export function IconButton({ icon: Icon, iconSize = 16, asLink, children, ...props }: Props) {
   const { ref, play } = useLively()
-  const icon = <Icon ref={ref} size={iconSize} className="shrink-0" />
-  return (
-    <Button {...play} {...props}>
-      {!after && icon}
+  const inside = (
+    <>
+      <Icon ref={ref} size={iconSize} className="shrink-0" />
       {children}
-      {after && icon}
+    </>
+  )
+  return (
+    <Button {...play} {...props} asChild={Boolean(asLink)}>
+      {asLink ? <a {...asLink}>{inside}</a> : inside}
     </Button>
   )
 }

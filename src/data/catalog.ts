@@ -1,5 +1,3 @@
-import { matchOf, pick } from './search'
-import { inYear, summarize } from './stats'
 import type { Strings } from '@/strings'
 import { ALL_JOBS, type Catalog, type Choice, type Filters, type Wire } from './types'
 
@@ -62,11 +60,4 @@ export function filtersOf(topic: Topic, catalog: Catalog): Filters {
 export function officialOf(catalog: Catalog, job: string | null) {
   const place = job === null ? null : catalog.jobs.findIndex((entry) => entry.key === job)
   return catalog.official.filter((entry) => entry.job === place).toSorted((a, b) => a.year - b.year)
-}
-
-export function overviewOf(topic: Topic, catalog: Catalog) {
-  const filters = filtersOf(topic, catalog)
-  const salaries = inYear(pick(catalog, filters, matchOf(catalog, filters).closest), null)
-  const official = topic && 'field' in topic ? null : (officialOf(catalog, topic && topic.job).at(-1) ?? null)
-  return { label: labelOf(topic, catalog), salaries, summary: summarize(salaries), official }
 }
