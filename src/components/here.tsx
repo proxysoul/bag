@@ -27,7 +27,7 @@ export function Here({ viewers }: { viewers: Viewers | null }) {
     <a
       {...play}
       href="#visitors"
-      className="flex items-center gap-2 max-[350px]:hidden text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
+      className="flex items-center gap-2 max-[429px]:hidden text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
     >
       <EyeIcon ref={ref} size={16} className="shrink-0" />
       {viewers ? (

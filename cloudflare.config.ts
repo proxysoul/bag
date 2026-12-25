@@ -29,7 +29,7 @@ export default defineConfig({
       ROOM: bindings.durableObject({ worker: 'bag', exportName: 'Room' }),
       ADD_LIMIT: bindings.rateLimit({ namespace: '5199', simple: { limit: 4, period: 60 } }),
     },
-    triggers: [triggers.scheduled({ schedule: '23 */6 * * *' })],
+    triggers: [triggers.scheduled({ schedule: '23 * * * *' })],
     exports: { Room: exports.durableObject({ storage: 'sqlite' }) },
   },
 })

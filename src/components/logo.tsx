@@ -35,7 +35,7 @@ export function Logo() {
         />
         <motion.path d={LOGO.front} stroke={LOGO.yellow} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ ...draw, delay: 0.15 }} />
       </motion.svg>
-      <span className="text-xl font-semibold sm:text-2xl tracking-tight">{text.name}</span>
+      <span className="text-xl font-semibold max-[374px]:hidden sm:text-2xl tracking-tight">{text.name}</span>
     </motion.a>
   )
 }

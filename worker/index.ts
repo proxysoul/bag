@@ -1,5 +1,6 @@
 import { addedRows } from './added'
 import { card } from './card'
+import { refreshStars } from './github'
 import { isTooMany } from './limit'
 import { llms } from './llms'
 import { page } from './page'
@@ -39,6 +40,6 @@ export default {
   },
 
   async scheduled(_event, env) {
-    await refreshRates(env.DB)
+    await Promise.allSettled([refreshRates(env.DB), refreshStars(env.DB)])
   },
 } satisfies ExportedHandler<Env>

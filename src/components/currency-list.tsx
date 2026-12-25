@@ -1,10 +1,11 @@
 import { Command as CommandPrimitive } from 'cmdk'
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { Command, CommandEmpty, CommandItem, CommandList } from '@/components/ui/command'
 import countries from '@/data/countries.json'
 import { plain } from '@/data/search'
 import { useSalaries } from '@/data/store'
-import type { Currency } from '@/data/types'
+import { type Currency, KRONA } from '@/data/types'
 import type { Language } from '@/strings'
 import { useText } from '@/strings/language'
 
@@ -38,13 +39,15 @@ function fitOf({ key, names, places }: (typeof entries)[number], query: string) 
 
 export default function CurrencyList({ onPick }: { onPick: (code: Currency) => void }) {
   const text = useText()
-  const { catalog } = useSalaries()
+  const { catalog, currency, home } = useSalaries()
   const [typed, setTyped] = useState('')
   const query = plain(typed)
+  const common = [...new Set([KRONA, 'EUR', 'USD', home])]
+  const placeOf = (code: Currency) => (query || !common.includes(code) ? common.length : common.indexOf(code))
   const found = entries
     .map((entry) => ({ code: entry.code, name: nameOf(text.code, entry.code), fit: fitOf(entry, query) }))
     .filter(({ code, fit }) => fit < NONE && code in catalog.rates)
-    .sort((a, b) => a.fit - b.fit || a.name.localeCompare(b.name, text.code))
+    .sort((a, b) => a.fit - b.fit || placeOf(a.code) - placeOf(b.code) || a.name.localeCompare(b.name, text.code))
 
   return (
     <Command shouldFilter={false}>
@@ -60,6 +63,7 @@ export default function CurrencyList({ onPick }: { onPick: (code: Currency) => v
         {found.map(({ code, name }) => (
           <CommandItem key={code} value={code} onSelect={() => onPick(code)} className="min-h-9">
             <span className="truncate">{name}</span>
+            {code === currency && <Check />}
             <span className="ml-auto text-muted-foreground">{code}</span>
           </CommandItem>
         ))}

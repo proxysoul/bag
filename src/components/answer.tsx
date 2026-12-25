@@ -1,4 +1,3 @@
-import { CurrencySwitch } from '@/components/currency-switch'
 import { Keep } from '@/components/keep'
 import { LineUp } from '@/components/line-up'
 import { OfficialSource } from '@/components/official-source'
@@ -64,9 +63,6 @@ export function Answer() {
         <div className="mt-5 grid grid-cols-[5fr_6fr] gap-2 max-[350px]:grid-cols-1">
           <Segmented options={periods} value={period} onChange={setPeriod} />
           <Segmented options={taxes} value={tax} onChange={setTax} />
-          <div className="col-span-full">
-            <CurrencySwitch />
-          </div>
         </div>
         <div className="mt-6">
           <Keep pay={pay} />

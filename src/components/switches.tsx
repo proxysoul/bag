@@ -8,7 +8,7 @@ import { settle } from '@/lib/motion'
 import { toggleTheme } from '@/lib/use-dark'
 import { useLanguage } from '@/strings/language'
 
-const square = 'size-10 shrink-0 text-muted-foreground hover:text-foreground lg:size-9'
+const square = 'size-10 shrink-0 max-[374px]:size-9 text-muted-foreground hover:text-foreground lg:size-9'
 
 export function LanguageSwitch() {
   const { text, toggle } = useLanguage()

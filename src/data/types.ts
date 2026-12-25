@@ -41,6 +41,7 @@ export type Wire = {
   source: Source | null
   rates: Rates
   home: Currency
+  stars: number | null
   added: AddedRow[] | null
 }
 

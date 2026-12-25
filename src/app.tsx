@@ -1,7 +1,9 @@
 import { Add } from '@/components/add'
 import { AddedSwitch } from '@/components/added-switch'
 import { Answer } from '@/components/answer'
+import { CurrencySwitch } from '@/components/currency-switch'
 import { Filter } from '@/components/filters'
+import { GithubLink } from '@/components/github-link'
 import { Here } from '@/components/here'
 import { Logo } from '@/components/logo'
 import { Privacy } from '@/components/privacy'
@@ -26,9 +28,11 @@ export function App() {
       <div className="mx-auto max-w-6xl px-5 lg:px-8">
         <header className="flex h-18 items-center gap-3">
           <Logo />
-          <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:gap-6">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-3 lg:gap-5">
             <Here viewers={viewers} />
             <div className="flex">
+              <GithubLink className="max-sm:hidden" />
+              <CurrencySwitch />
               <LanguageSwitch />
               <ThemeSwitch />
             </div>
@@ -67,6 +71,7 @@ export function App() {
 
         <footer className="mt-16 flex h-20 items-center border-t">
           <Privacy className="-ml-3 font-normal text-muted-foreground" />
+          <GithubLink className="ml-auto sm:hidden" />
         </footer>
         <Rate />
       </div>
